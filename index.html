@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroTrauma Lab · TBI 神经创伤转化医学闯关舱</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"Fira Code"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            clinical: {
+              bg: '#F4F6F9',
+              navy: '#0F2942',
+              darkBg: '#0B1120',
+              darkCard: '#111827',
+              darkBorder: '#1E293B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts for Chinese + Monospace -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Custom Scrollbar & Clinical HUD Transitions */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.08); opacity: 0; }
+      100% { transform: scale(1.08); opacity: 0; }
+    }
+    .pulse-ring {
+      animation: pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+
+    .hud-grid-bg {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .dark .hud-grid-bg {
+      background-image: radial-gradient(rgba(56, 189, 248, 0.1) 1px, transparent 1px);
+    }
+
+    /* Range slider polish */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    .dark input[type="range"] {
+      background: #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #2563eb;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body class="bg-[#F4F6F9] dark:bg-[#0B1120] text-[#0F2942] dark:text-[#F1F5F9] font-sans antialiased transition-colors duration-200 min-h-screen flex flex-col hud-grid-bg">
+
+  <!-- ==================== TOP PERSISTENT HUD BAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <button onclick="navigate('hub')" class="flex items-center gap-2.5 text-left group shrink-0">
+        <div class="relative w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white shadow-md">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
+          </svg>
+        </div>
+        <div class="hidden sm:block">
+          <div class="font-bold text-sm tracking-tight leading-tight">NeuroTrauma Lab</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">TBI 转化医学闯关舱</div>
+        </div>
+      </button>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden lg:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+        <button id="nav-hub" onclick="navigate('hub')" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">总控大厅</button>
+        <button id="nav-ch1" onclick="navigate('ch1', '1-1')" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">第一章 · 急诊与病理</button>
+        <button id="nav-ch2" onclick="navigate('ch2', '2-1')" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">第二章 · 中医药医工交叉</button>
+        <button id="nav-ch3" onclick="navigate('ch3', '3-1')" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">第三章 · AI 跨界前沿</button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <!-- Progress Pill -->
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="hud-progress-count" class="font-bold">0/12</span>
+          <span class="text-slate-400">|</span>
+          <span id="hud-xp" class="text-blue-600 dark:text-cyan-400 font-bold">0 XP</span>
+        </div>
+
+        <!-- Codex Drawer Trigger -->
+        <button onclick="toggleCodex(true)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F2942] dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+          <span class="hidden sm:inline">随身工具箱</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" title="切换浅色/暗黑模式" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors">
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Strip -->
+    <div class="lg:hidden flex items-center gap-1 px-3 py-2 border-t border-slate-200 dark:border-slate-800 overflow-x-auto bg-white/95 dark:bg-[#111827]/95">
+      <button id="mnav-hub" onclick="navigate('hub')" class="mnav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold">总控大厅</button>
+      <button id="mnav-ch1" onclick="navigate('ch1', '1-1')" class="mnav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold">一 · 急诊病理</button>
+      <button id="mnav-ch2" onclick="navigate('ch2', '2-1')" class="mnav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold">二 · 中医药医工</button>
+      <button id="mnav-ch3" onclick="navigate('ch3', '3-1')" class="mnav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold">三 · AI 前沿</button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main id="app-main" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6">
+    <!-- Dynamic View Injected Here -->
+  </main>
+
+  <!-- ==================== L3 CODEX SLIDE-OVER DRAWER ==================== -->
+  <div id="codex-backdrop" onclick="toggleCodex(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden transition-opacity"></div>
+  <aside id="codex-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white dark:bg-[#111827] border-l border-slate-200 dark:border-slate-800 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div>
+        <h2 class="font-bold text-base flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+          随身科研临床工具箱 (Codex)
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">随时查阅量表、SCI 范式与医学 AI 核心术语</p>
+      </div>
+      <button onclick="toggleCodex(false)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Codex Tabs -->
+    <div class="grid grid-cols-3 gap-1 p-2 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800">
+      <button onclick="switchCodexTab('clinical')" id="ctab-clinical" class="codex-tab py-1.5 rounded-lg text-xs font-semibold transition-all">临床速查</button>
+      <button onclick="switchCodexTab('sci')" id="ctab-sci" class="codex-tab py-1.5 rounded-lg text-xs font-semibold transition-all">SCI 范式库</button>
+      <button onclick="switchCodexTab('ai')" id="ctab-ai" class="codex-tab py-1.5 rounded-lg text-xs font-semibold transition-all">AI 医学词典</button>
+    </div>
+
+    <!-- Codex Body -->
+    <div id="codex-body" class="flex-1 overflow-y-auto p-5 space-y-5">
+      <!-- Populated by JS -->
+    </div>
+  </aside>
+
+  <!-- ==================== PLACEMENT QUIZ MODAL ==================== -->
+  <div id="quiz-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-fade-up">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-blue-600 dark:text-cyan-400 font-bold">Placement Assessment</span>
+          <h3 id="quiz-modal-title" class="font-bold text-lg">章节跳级考核</h3>
+        </div>
+        <button onclick="closePlacementQuiz()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="quiz-modal-body" class="p-6 overflow-y-auto space-y-5"></div>
+      <div id="quiz-modal-footer" class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex items-center justify-between">
+        <span id="quiz-modal-hint" class="text-xs text-slate-500">答对全部 3 题即可直接点亮本章徽章并获得经验值</span>
+        <button id="quiz-submit-btn" onclick="submitPlacementQuiz()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">提交考核</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /*************************************************************************
+     * 1. GLOBAL STATE & PERSISTENCE
+     *************************************************************************/
+    const STORAGE_KEY = 'neurotrauma_lab_state_v1';
+
+    const LEVELS_META = {
+      ch1: [
+        { id: '1-1', short: '1-1 是什么', title: '生物力学与 Monro-Kellie 学说', xp: 100 },
+        { id: '1-2', short: '1-2 怎么发生', title: '原发破坏与继发级联瀑布', xp: 100 },
+        { id: '1-3', short: '1-3 怎么判断', title: '量表、影像与生物标志物', xp: 120 },
+        { id: '1-4', short: '1-4 怎么办', title: '急性期 ICU 动态调参沙盘', xp: 150 },
+        { id: '1-5', short: '1-5 怎么恢复', title: '神经血管单元重塑与远期管理', xp: 100 },
+      ],
+      ch2: [
+        { id: '2-1', short: '2-1 破局原点', title: '传统中医药治疗 TBI 的三大转化瓶颈', xp: 100 },
+        { id: '2-2', short: '2-2 材料×中药', title: '智能跨 BBB 递送系统组装台', xp: 150 },
+        { id: '2-3', short: '2-3 组学×中药', title: '多维度解析复方调控网络与证据链', xp: 120 },
+        { id: '2-4', short: '2-4 SCI 审稿', title: '章节 Boss · SCI 审稿人质询挑战', xp: 180 },
+      ],
+      ch3: [
+        { id: '3-1', short: '3-1 影像质控', title: '神经 AI 全景与 Grad-CAM 质控台', xp: 140 },
+        { id: '3-2', short: '3-2 跨界迁移', title: '他山之石：多学科 AI 向 TBI 迁移矩阵', xp: 130 },
+        { id: '3-3', short: '3-3 课题沙盒', title: '终极 Boss · 转化医学课题架构师', xp: 200 },
+      ]
+    };
+
+    let AppState = {
+      view: 'hub',          // 'hub' | 'ch1' | 'ch2' | 'ch3'
+      stageId: '1-1',
+      depthMode: 'core',    // 'core' | 'deep'
+      completed: {},        // { '1-1': true, ... }
+      theme: 'light',
+      codexTab: 'clinical',
+      sciFilter: 'all',
+      resetConfirm: false,
+      // GCS Calculator state
+      gcs: { e: 4, v: 5, m: 6 }
+    };
+
+    // Active ICU canvas animation handle
+    let icuAnimFrame = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          AppState.completed = parsed.completed || {};
+          AppState.theme = parsed.theme || 'light';
+        }
+      } catch (e) { /* ignore storage errors */ }
+      applyTheme();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          completed: AppState.completed,
+          theme: AppState.theme
+        }));
+      } catch (e) { /* ignore */ }
+    }
+
+    function applyTheme() {
+      if (AppState.theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    function toggleTheme() {
+      AppState.theme = AppState.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+      if (AppState.view === 'hub') renderHub();
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-[#0F2942] dark:bg-blue-600 text-white border-slate-700'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-semibold flex items-center gap-2 animate-fade-up ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function markStageComplete(stageId) {
+      const wasDone = !!AppState.completed[stageId];
+      AppState.completed[stageId] = true;
+      saveState();
+      updateHUD();
+      if (!wasDone) {
+        const meta = Object.values(LEVELS_META).flat().find(l => l.id === stageId);
+        showToast(`关卡 ${stageId} 通关！获得 +${meta ? meta.xp : 100} XP`, 'success');
+      }
+    }
+
+    function getMetrics() {
+      const all = Object.values(LEVELS_META).flat();
+      let doneCount = 0;
+      let totalXP = 0;
+      all.forEach(l => {
+        if (AppState.completed[l.id]) {
+          doneCount++;
+          totalXP += l.xp;
+        }
+      });
+      const ch1Done = LEVELS_META.ch1.filter(l => AppState.completed[l.id]).length;
+      const ch2Done = LEVELS_META.ch2.filter(l => AppState.completed[l.id]).length;
+      const ch3Done = LEVELS_META.ch3.filter(l => AppState.completed[l.id]).length;
+      return {
+        doneCount,
+        totalXP,
+        ch1Pct: Math.round((ch1Done / LEVELS_META.ch1.length) * 100),
+        ch2Pct: Math.round((ch2Done / LEVELS_META.ch2.length) * 100),
+        ch3Pct: Math.round((ch3Done / LEVELS_META.ch3.length) * 100),
+        ch1Done, ch2Done, ch3Done
+      };
+    }
+
+    function updateHUD() {
+      const m = getMetrics();
+      document.getElementById('hud-progress-count').textContent = `${m.doneCount}/12`;
+      document.getElementById('hud-xp').textContent = `${m.totalXP} XP`;
+
+      ['hub', 'ch1', 'ch2', 'ch3'].forEach(k => {
+        const btn = document.getElementById(`nav-${k}`);
+        const mbtn = document.getElementById(`mnav-${k}`);
+        const isActive = AppState.view === k;
+        const activeCls = k === 'ch1' ? 'bg-blue-600 text-white shadow-sm'
+                        : k === 'ch2' ? 'bg-teal-600 text-white shadow-sm'
+                        : k === 'ch3' ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'bg-[#0F2942] dark:bg-slate-700 text-white shadow-sm';
+        const idleCls = 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/60';
+        if (btn) btn.className = `nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${isActive ? activeCls : idleCls}`;
+        if (mbtn) mbtn.className = `mnav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${isActive ? activeCls : idleCls}`;
+      });
+    }
+
+    function stopICUAnimation() {
+      if (icuAnimFrame) {
+        cancelAnimationFrame(icuAnimFrame);
+        icuAnimFrame = null;
+      }
+    }
+
+    function navigate(view, stageId = null) {
+      stopICUAnimation();
+      AppState.view = view;
+      if (stageId) AppState.stageId = stageId;
+      AppState.resetConfirm = false;
+      updateHUD();
+      if (view === 'hub') {
+        renderHub();
+      } else {
+        renderStageCanvas();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /*************************************************************************
+     * 2. L1 MISSION HUB (总控大厅 + 3-AXIS RADAR CHART)
+     *************************************************************************/
+    function buildRadarSVG(c1, c2, c3) {
+      // Base minimum radius 22% so triangle is visible at 0%
+      const r1 = 20 + (c1 / 100) * 62;
+      const r2 = 20 + (c2 / 100) * 62;
+      const r3 = 20 + (c3 / 100) * 62;
+      const cx = 130, cy = 128;
+      // Angles: top (-90 deg), bottom-right (30 deg), bottom-left (150 deg)
+      const pt = (r, deg) => {
+        const rad = (deg * Math.PI) / 180;
+        return `${(cx + r * Math.cos(rad)).toFixed(1)},${(cy + r * Math.sin(rad)).toFixed(1)}`;
+      };
+      const gridLevels = [28, 55, 82];
+      const gridPolys = gridLevels.map(r =>
+        `<polygon points="${pt(r,-90)} ${pt(r,30)} ${pt(r,150)}" fill="none" stroke="currentColor" stroke-opacity="0.15" stroke-width="1" />`
+      ).join('');
+
+      return `
+        <svg viewBox="0 0 260 235" class="w-full max-w-[260px] mx-auto text-slate-600 dark:text-slate-300">
+          ${gridPolys}
+          <line x1="${cx}" y1="${cy}" x2="${pt(82,-90).split(',')[0]}" y2="${pt(82,-90).split(',')[1]}" stroke="currentColor" stroke-opacity="0.18" stroke-dasharray="3 3"/>
+          <line x1="${cx}" y1="${cy}" x2="${pt(82,30).split(',')[0]}" y2="${pt(82,30).split(',')[1]}" stroke="currentColor" stroke-opacity="0.18" stroke-dasharray="3 3"/>
+          <line x1="${cx}" y1="${cy}" x2="${pt(82,150).split(',')[0]}" y2="${pt(82,150).split(',')[1]}" stroke="currentColor" stroke-opacity="0.18" stroke-dasharray="3 3"/>
+          <!-- Active Data Polygon -->
+          <polygon points="${pt(r1,-90)} ${pt(r2,30)} ${pt(r3,150)}" fill="rgba(37,99,235,0.22)" stroke="#2563EB" stroke-width="2.2" stroke-linejoin="round"/>
+          <!-- Vertices -->
+          <circle cx="${pt(r1,-90).split(',')[0]}" cy="${pt(r1,-90).split(',')[1]}" r="4.5" fill="#2563EB" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="${pt(r2,30).split(',')[0]}" cy="${pt(r2,30).split(',')[1]}" r="4.5" fill="#0D9488" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="${pt(r3,150).split(',')[0]}" cy="${pt(r3,150).split(',')[1]}" r="4.5" fill="#6366F1" stroke="#fff" stroke-width="1.5"/>
+          <!-- Labels -->
+          <text x="${cx}" y="22" text-anchor="middle" class="fill-blue-600 dark:fill-blue-400 text-[11px] font-bold">临床决策力 (${c1}%)</text>
+          <text x="215" y="198" text-anchor="middle" class="fill-teal-600 dark:fill-teal-400 text-[11px] font-bold">医工转化视野 (${c2}%)</text>
+          <text x="46" y="198" text-anchor="middle" class="fill-indigo-600 dark:fill-indigo-400 text-[11px] font-bold">医学 AI 思维 (${c3}%)</text>
+        </svg>
+      `;
+    }
+
+    function renderHub() {
+      const m = getMetrics();
+      const rankTitle = m.doneCount === 12 ? '首席神经创伤转化研究员'
+                      : m.doneCount >= 8 ? '高年资神经重症住院总'
+                      : m.doneCount >= 4 ? '神经创伤进阶研究员'
+                      : '神经创伤转化医学实习生';
+
+      const main = document.getElementById('app-main');
+      main.innerHTML = `
+        <div class="space-y-6 animate-fade-up">
+          <!-- Hero Dashboard -->
+          <section class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div class="lg:col-span-7 space-y-4">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-cyan-300 text-xs font-semibold">
+                  <span class="w-2 h-2 rounded-full bg-blue-600 dark:bg-cyan-400 animate-pulse"></span>
+                  当前身份：${rankTitle}
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-snug">
+                  TBI 神经创伤转化医学闯关舱
+                </h1>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  面向医学生的临床—科研双轨模拟训练系统。从急性期 <strong>Monro-Kellie 生物力学与 ICU 降颅压沙盘</strong>出发，深入<strong>中医药医工交叉 SCI 前沿范式与审稿质询</strong>，最终在<strong>医学 AI 跨界沙盒</strong>中完成转化医学课题架构设计。
+                </p>
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                  <button onclick="navigate('ch1', '1-1')" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-2">
+                    进入第一章 · 急诊与病理
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+                  </button>
+                  <button onclick="toggleCodex(true)" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-all">
+                    打开 GCS 计算器 & 文献工具箱
+                  </button>
+                  ${AppState.resetConfirm ? `
+                    <div class="inline-flex items-center gap-2 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-3 py-1.5 rounded-xl text-xs">
+                      <span class="text-rose-600 dark:text-rose-400 font-semibold">确认清空进度？</span>
+                      <button onclick="confirmResetProgress()" class="px-2 py-0.5 rounded bg-rose-600 text-white font-semibold">确定</button>
+                      <button onclick="AppState.resetConfirm=false;renderHub()" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700">取消</button>
+                    </div>
+                  ` : `
+                    <button onclick="AppState.resetConfirm=true;renderHub()" class="px-3 py-2 rounded-xl text-xs text-slate-400 hover:text-rose-600 transition-colors">
+                      重置进度
+                    </button>
+                  `}
+                </div>
+              </div>
+
+              <!-- 3-Axis Competency Radar Chart -->
+              <div class="lg:col-span-5 bg-slate-50 dark:bg-slate-900/60 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-slate-700 dark:text-slate-200">三维转化医学能力雷达</span>
+                  <span class="text-[11px] font-mono text-slate-500">LIVE SYNC</span>
+                </div>
+                ${buildRadarSVG(m.ch1Pct, m.ch2Pct, m.ch3Pct)}
+              </div>
+            </div>
+          </section>
+
+          <!-- Three Chapter Mission Cards -->
+          <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            ${renderChapterCard('ch1', '第一章 · 神经重症急诊室', 'TBI 基础生理病理概念', '按“是什么 → 怎么发生 → 怎么判断 → 怎么办 → 怎么恢复”展开，含 Monro-Kellie 曲线、CT 判读与实时 ICU 监护仪沙盘。', 'blue', m.ch1Done, 5)}
+            ${renderChapterCard('ch2', '第二章 · 转化医学前沿实验室', '中医药医工交叉最新 SCI 报告', '聚焦跨 BBB 仿生纳米递送、原位水凝胶与多组学证据链，含载药组装台与 Reviewer #2 审稿质询 Boss 战。', 'teal', m.ch2Done, 4)}
+            ${renderChapterCard('ch3', '第三章 · 未来神经智能中枢', 'AI 神经应用与跨界迁移', '涵盖神经影像 Grad-CAM 质控台、跨学科医学 AI 迁移矩阵及三槽位转化医学课题架构师沙盒。', 'indigo', m.ch3Done, 3)}
+          </section>
+        </div>
+      `;
+    }
+
+    function renderChapterCard(chKey, badge, title, desc, color, done, total) {
+      const colorMap = {
+        blue: {
+          border: 'hover:border-blue-400 dark:hover:border-blue-500',
+          badge: 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+          bar: 'bg-blue-600',
+          btn: 'bg-blue-600 hover:bg-blue-700 text-white'
+        },
+        teal: {
+          border: 'hover:border-teal-400 dark:hover:border-teal-500',
+          badge: 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800',
+          bar: 'bg-teal-600',
+          btn: 'bg-teal-600 hover:bg-teal-700 text-white'
+        },
+        indigo: {
+          border: 'hover:border-indigo-400 dark:hover:border-indigo-500',
+          badge: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
+          bar: 'bg-indigo-600',
+          btn: 'bg-indigo-600 hover:bg-indigo-700 text-white'
+        }
+      }[color];
+
+      const levels = LEVELS_META[chKey];
+      const pct = Math.round((done / total) * 100);
+
+      return `
+        <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between transition-all ${colorMap.border}">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${colorMap.badge}">${badge}</span>
+              <span class="font-mono text-xs font-bold text-slate-500">${done}/${total}</span>
+            </div>
+            <h2 class="text-lg font-bold mb-1.5">${title}</h2>
+            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">${desc}</p>
+
+            <!-- Progress bar -->
+            <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-4">
+              <div class="h-full ${colorMap.bar} transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+
+            <!-- Level Nodes -->
+            <div class="space-y-1.5 mb-5">
+              ${levels.map(l => {
+                const isDone = !!AppState.completed[l.id];
+                return `
+                  <button onclick="navigate('${chKey}', '${l.id}')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs border transition-all ${isDone ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+                    <span class="font-medium truncate pr-2">
+                      <span class="font-mono font-bold mr-1.5">${l.id}</span>${l.title}
+                    </span>
+                    <span class="shrink-0 font-mono text-[11px] ${isDone ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-400'}">
+                      ${isDone ? '✓ 已通关' : `+${l.xp}XP`}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <button onclick="navigate('${chKey}', '${levels[0].id}')" class="flex-1 py-2 rounded-xl text-xs font-semibold shadow-sm transition-all ${colorMap.btn}">
+              ${done > 0 ? '继续闯关' : '顺序探索'}
+            </button>
+            <button onclick="openPlacementQuiz('${chKey}')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-all">
+              跳级考核
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function confirmResetProgress() {
+      AppState.completed = {};
+      AppState.resetConfirm = false;
+      saveState();
+      updateHUD();
+      renderHub();
+      showToast('已重置所有关卡进度', 'info');
+    }
+
+    /*************************************************************************
+     * 3. PLACEMENT QUIZ (跳级考核 MODAL)
+     *************************************************************************/
+    const PLACEMENT_QUIZZES = {
+      ch1: {
+        title: '第一章 · 神经重症与病理跳级考核',
+        questions: [
+          {
+            q: '1. 根据 Monro-Kellie 学说与重型 TBI 指南，当颅内占位导致 ICP 升至 28 mmHg、MAP 为 82 mmHg 时，当前 CPP 为多少？且指南推荐成人重型 TBI 维持的目标 CPP 范围是？',
+            opts: ['CPP 54 mmHg；目标 60–70 mmHg', 'CPP 110 mmHg；目标 80–90 mmHg', 'CPP 54 mmHg；目标 40–50 mmHg', 'CPP 28 mmHg；目标 >90 mmHg'],
+            ans: 0
+          },
+          {
+            q: '2. 急诊头颅 CT 示右侧颞部颅骨内板下高密度“双凸透镜”形影，不跨越颅缝，患者有“中间清醒期”，最可能的出血来源是？',
+            opts: ['桥静脉撕裂（硬膜下血肿）', '脑膜中动脉破裂（硬膜外血肿）', 'Willis 环动脉瘤破裂（蛛网膜下腔出血）', '胼胝体小血管剪切伤（DAI）'],
+            ans: 1
+          },
+          {
+            q: '3. 关于 TBI 急性期过度通气（Hyperventilation）的循证红线，下列哪项正确？',
+            opts: ['应常规将 PaCO2 降至 20–25 mmHg 以持续降颅压', '过度通气通过扩张脑血管增加脑血流量', '避免预防性或长时间将 PaCO2 降至 <30 mmHg，以免诱发脑血管强烈收缩与医源性脑缺血', 'PaCO2 与颅内压变化无相关性'],
+            ans: 2
+          }
+        ]
+      },
+      ch2: {
+        title: '第二章 · 中医药医工交叉 SCI 跳级考核',
+        questions: [
+          {
+            q: '1. 在中医药治疗 TBI 的医工交叉研究中，“芳香开窍”代表组分冰片（Borneol）修饰纳米载体跨血脑屏障（BBB）的核心机制是？',
+            opts: ['永久性破坏脑微血管内皮细胞导致出血', '可逆性下调紧密连接蛋白（如 ZO-1/Occludin）并抑制 P-gp 外排泵，增效跨 BBB 递送', '完全替代血红蛋白携氧', '仅通过胃肠道吸收发挥作用'],
+            ans: 1
+          },
+          {
+            q: '2. 评价一篇中药复方治疗 TBI 的机制研究是否具备“强因果证据链”，审稿人最看重以下哪项组合？',
+            opts: ['仅利用 TCMSP 与 PPI 网络图预测核心靶点', '单细胞/多组学筛选关键通路 + 基因敲降/敲除或靶点回补（Rescue）实验 + 神经功能行为学闭环验证', '仅做体外细胞活力 CCK-8 检测', '仅引用古籍原文而不做现代实验'],
+            ans: 1
+          },
+          {
+            q: '3. 面对 SCI 审稿人质疑“纳米载药系统在 TBI 脑实质内的长期代谢毒性”，最严谨的 Rebuttal 补充实验设计是？',
+            opts: ['回复“纳米材料绝对安全无需验证”', '补充 28–60 天长期活体示踪/器官残留定量、主要脏器 H&E 病理及肝肾功能与胶质瘢痕评估', '直接删除动物实验部分', '将给药剂量提高 10 倍'],
+            ans: 1
+          }
+        ]
+      },
+      ch3: {
+        title: '第三章 · 医学 AI 与跨界迁移跳级考核',
+        questions: [
+          {
+            q: '1. 在急诊 TBI 头颅 CT 智能分割模型的临床质控中，Grad-CAM 热力图的核心价值在于？',
+            opts: ['直接替代神经外科医生开颅', '提供模型决策的视觉可解释性，帮助医生识别模型是否被颅底骨性线束硬化伪影误导（假阳性）', '自动提高 CT 机器的辐射剂量', '消除所有数据集标注偏差'],
+            ans: 1
+          },
+          {
+            q: '2. 将肿瘤领域的“多模态预后大模型”迁移至 TBI 精准分型（Endotyping）时，以下哪项是防范临床泛化失败的最关键方法学要求？',
+            opts: ['仅在单中心内部训练集上报告 AUC=0.99', '开展多中心独立外部队列验证（External Validation）并评估校准度（Calibration）', '尽可能减少样本量以加快训练', '忽略 GCS 与血液标志物特征'],
+            ans: 1
+          },
+          {
+            q: '3. 下列哪项跨界 AI 范式最适合用于“术前/用药前模拟不同降颅压方案下患者个体化脑灌注压（CPP）演变”？',
+            opts: ['心血管/重症生理耦合数字孪生（Digital Twin）', '纯静态二维照片滤镜', '无监督文本分词', '简单线性回归'],
+            ans: 0
+          }
+        ]
+      }
+    };
+
+    let activePlacementCh = null;
+    let placementAnswers = {};
+
+    function openPlacementQuiz(chKey) {
+      activePlacementCh = chKey;
+      placementAnswers = {};
+      const data = PLACEMENT_QUIZZES[chKey];
+      document.getElementById('quiz-modal-title').textContent = data.title;
+      const body = document.getElementById('quiz-modal-body');
+      body.innerHTML = data.questions.map((item, idx) => `
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
+          <div class="text-sm font-semibold leading-snug">${item.q}</div>
+          <div class="space-y-1.5">
+            ${item.opts.map((opt, oIdx) => `
+              <label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-white dark:hover:bg-slate-800 cursor-pointer text-xs">
+                <input type="radio" name="pq_${idx}" value="${oIdx}" onchange="placementAnswers[${idx}]=${oIdx}" class="mt-0.5 accent-blue-600"/>
+                <span>${opt}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      const modal = document.getElementById('quiz-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePlacementQuiz() {
+      const modal = document.getElementById('quiz-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitPlacementQuiz() {
+      const data = PLACEMENT_QUIZZES[activePlacementCh];
+      let correct = 0;
+      data.questions.forEach((q, idx) => {
+        if (placementAnswers[idx] === q.ans) correct++;
+      });
+      if (correct === data.questions.length) {
+        LEVELS_META[activePlacementCh].forEach(l => { AppState.completed[l.id] = true; });
+        saveState();
+        updateHUD();
+        closePlacementQuiz();
+        renderHub();
+        showToast(`跳级考核全对通过！已解锁本章全部关卡徽章`, 'success');
+      } else {
+        showToast(`答对 ${correct}/3 题，未能跳级。建议按顺序进入关卡精研！`, 'error');
+      }
+    }
+
+    /*************************************************************************
+     * 4. L2 STAGE CANVAS FRAMEWORK & KNOWLEDGE CONTENT
+     *************************************************************************/
+    const STAGE_KNOWLEDGE = {
+      '1-1': {
+        tag: '第一章 · 1-1 是什么',
+        accent: 'blue',
+        title: '生物力学机制与 Monro-Kellie 学说',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li><strong>闭合性 vs 开放性 TBI</strong>：以硬脑膜是否完整为界。闭合性损伤多由加速/减速或旋转剪切力引起。</li>
+            <li><strong>冲击伤 (Coup) 与对冲伤 (Contrecoup)</strong>：线加速度撞击时，脑组织在硬质颅骨内晃动，着力点发生冲击伤，对侧因负压与撞击发生对冲伤（常见于额极、颞极）。</li>
+            <li><strong>弥漫性轴索损伤 (DAI)</strong>：<strong>角加速度（旋转剪切力）</strong>导致灰白质交界处、胼胝体与脑干轴索撕裂，CT 早期常阴性但临床昏迷深。</li>
+            <li><strong>Monro-Kellie 学说</strong>：成人颅腔容积恒定，<span class="font-mono font-semibold text-blue-600 dark:text-cyan-400">V_brain + V_CSF + V_blood = Constant</span>。占位增大时先靠 CSF 与静脉血代偿，突破临界点后 ICP 呈指数级飙升。</li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>容积-压力顺应性曲线 (Langfitt Curve)</strong>：顺应性 <span class="font-mono">C = ΔV / ΔP</span>。早期处于平坦代偿期（CSF 向椎管转移、脑静脉受压）；当占位超过约 50–60 mL 进入失代偿期，极小的容积增量（ΔV）即可引发灾难性 ICP 骤升与脑疝。</p>
+            <p><strong>DAI 病理分级 (Adams 分级)</strong>：I 级累及大脑皮层下白质；II 级累及胼胝体；III 级累及脑干背外侧（预后极差）。</p>
+          </div>
+        `
+      },
+      '1-2': {
+        tag: '第一章 · 1-2 怎么发生',
+        accent: 'blue',
+        title: '原发性机械破坏与继发性级联瀑布',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li><strong>原发性损伤</strong>：外力瞬间导致的神经细胞膜撕裂、轴索断裂与微血管破裂，临床不可逆，重在预防。</li>
+            <li><strong>继发性损伤（可干预治疗窗）</strong>：伤后数分钟至数周内启动的生化级联反应，是决定最终神经功能预后的核心战场。</li>
+            <li><strong>关键分子链条</strong>：谷氨酸大量释放引发 <strong>NMDA 受体兴奋毒性</strong> → 胞内 <span class="font-mono">Ca²⁺</span> 超载 → 线粒体功能障碍与 ROS 爆发 → <strong>血脑屏障 (BBB)</strong> 紧密连接蛋白（ZO-1/Occludin）降解导致血管源性脑水肿 → <strong>小胶质细胞 M1/M2 极化</strong>与慢性神经炎症。</li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>新型程序性细胞死亡</strong>：近年 TBI 机制研究热点聚焦于 <strong>铁死亡 (Ferroptosis)</strong>（铁离子蓄积 + 脂质过氧化 + GPX4 耗竭）与 <strong>细胞焦亡 (Pyroptosis)</strong>（NLRP3 炎症小体激活 → Caspase-1 → GSDMD 穿孔释放 IL-1β/IL-18）。</p>
+            <p><strong>双相脑水肿</strong>：超早期以细胞毒性水肿为主（Na⁺/K⁺-ATP 酶衰竭），随后 BBB 破坏主导血管源性水肿。</p>
+          </div>
+        `
+      },
+      '1-3': {
+        tag: '第一章 · 1-3 怎么判断',
+        accent: 'blue',
+        title: 'GCS 评分、CT 血肿征象与血液生物标志物',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li><strong>GCS 评分</strong>：睁眼 (E 1–4) + 语言 (V 1–5) + 运动 (M 1–6)，总分 3–15。轻度 13–15，中度 9–12，重度 ≤8（<strong>GCS ≤ 8 需警惕气道保护/气管插管</strong>）。</li>
+            <li><strong>急诊 CT 核心鉴别</strong>：
+              <br>• <strong>硬膜外血肿 (EDH)</strong>：脑膜中动脉破裂，<strong>双凸透镜形</strong>，不越颅缝，典型“中间清醒期”。
+              <br>• <strong>硬膜下血肿 (SDH)</strong>：桥静脉撕裂，<strong>新月形</strong>，可越颅缝。
+            </li>
+            <li><strong>脑疝预警</strong>：同侧瞳孔散大 + 对侧肢体偏瘫提示<strong>小脑幕切迹疝</strong>（动眼神经与大脑脚受压）。</li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>FDA 批准的轻型 TBI 血液生物标志物</strong>：<strong>GFAP</strong>（星形胶质细胞损伤）与 <strong>UCH-L1</strong>（神经元胞体损伤）。伤后 12 小时内联合检测阴性预测值（NPV）>99%，可用于精准分流免除不必要的头颅 CT 辐射。</p>
+            <p><strong>Marshall CT 分级</strong>：依据基底池受压情况、中线移位是否 >5 mm 及高密度病灶体积（>25 mL）评估死亡风险。</p>
+          </div>
+        `
+      },
+      '1-4': {
+        tag: '第一章 · 1-4 怎么办',
+        accent: 'blue',
+        title: '急性期循证救治与 ICU 稳态调控',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li><strong>核心血流动力学公式</strong>：<span class="font-mono font-bold text-blue-600 dark:text-cyan-400">CPP = MAP - ICP</span>。重型 TBI 指南推荐维持 <strong>ICP &lt; 20–22 mmHg</strong>，<strong>CPP 60–70 mmHg</strong>。</li>
+            <li><strong>杜绝二次打击</strong>：严防低血压（SBP &lt; 100–110 mmHg）与低氧血症（SpO₂ &lt; 90%），单次低血压即可使病死率翻倍。</li>
+            <li><strong>阶梯式降颅压 (Tiered Therapy)</strong>：基础体位（床头抬高 30°、颈部正中）→ 镇痛镇静 → 渗透疗法（3% 高渗盐水 / 20% 甘露醇）→ 脑室外引流 (EVD) → 去骨瓣减压术。</li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>过度通气红线</strong>：过度通气降低 <span class="font-mono">PaCO₂</span> 虽能快速收缩脑血管降 ICP，但 <strong>PaCO₂ &lt; 30 mmHg</strong> 会急剧削减脑血流量（CBF），诱发严重的医源性脑缺血，仅限脑疝危象时的极短暂过渡。</p>
+            <p><strong>高渗盐水 vs 甘露醇</strong>：高渗盐水在合并低血容量/低血压时更具优势，不会引起渗透性利尿导致的血容量骤降。</p>
+          </div>
+        `
+      },
+      '1-5': {
+        tag: '第一章 · 1-5 怎么恢复',
+        accent: 'blue',
+        title: '神经血管单元重塑与远期并发症管理',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li><strong>神经血管单元 (NVU) 重塑</strong>：亚急性至恢复期，血管新生、内源性神经干细胞迁移与突触可塑性重塑构成功能恢复的生物学基础。</li>
+            <li><strong>创伤后癫痫 (PTE)</strong>：抗癫痫药（如左乙拉西坦/苯妥英钠）仅推荐用于伤后 <strong>7 天内</strong>预防<strong>早期</strong>创伤后发作，不能预防远期晚期癫痫。</li>
+            <li><strong>远期神经退行性变</strong>：反复轻度 TBI 可诱发 <strong>慢性创伤性脑病 (CTE)</strong>，病理特征为皮层脑沟深处血管周围异常磷酸化 <strong>Tau 蛋白 (p-Tau)</strong> 沉积。</li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>多学科康复窗口</strong>：生命体征与 ICP 稳定后即应尽早启动床旁早期康复，伤后 3–6 个月为神经功能重塑黄金窗，需整合 PT（物理）、OT（作业）、ST（言语）及神经心理认知干预。</p>
+            <p><strong>正常压力脑积水 (NPH)</strong>：若恢复期出现步态不稳、认知倒退、尿失禁三联征，需复查 CT/MRI 排查交通性脑积水。</p>
+          </div>
+        `
+      },
+      '2-1': {
+        tag: '第二章 · 2-1 破局原点',
+        accent: 'teal',
+        title: '传统中医药治疗 TBI 的三大转化瓶颈',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li><strong>中西医病机映射</strong>：中医“外伤致瘀、瘀血阻络、毒损脑络”高度契合现代 TBI 的微循环障碍、BBB 破坏与继发神经炎症风暴。</li>
+            <li><strong>瓶颈一：BBB 穿透率极低</strong>：多数中药活性单体（如三七总皂苷、羟基红花黄色素 A）难以跨越血脑屏障，脑内生物利用度常 <strong>&lt; 1–2%</strong>。</li>
+            <li><strong>瓶颈二：药代动力学受限</strong>：脂溶性单体（如丹参酮 IIA）水溶性差、体内半衰期短、缺乏病灶部位精准富集。</li>
+            <li><strong>瓶颈三：多靶点机制“黑箱”</strong>：复方成分复杂，传统研究缺乏单细胞级因果证据链与标准化质控。</li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>医工交叉破局逻辑</strong>：借助生物材料（纳米递送、原位水凝胶）解决“送不进去、留不住”的物理药代瓶颈；借助单细胞/空间多组学与因果验证解决“说不清楚”的机制黑箱。</p>
+          </div>
+        `
+      },
+      '2-2': {
+        tag: '第二章 · 2-2 材料 × 中医药',
+        accent: 'teal',
+        title: '突破血脑屏障的智能递送系统',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li><strong>细胞膜仿生纳米粒</strong>：利用巨噬细胞膜或血小板膜包覆中药单体，天然具备免疫逃逸与<strong>趋化靶向 TBI 炎性微环境</strong>能力。</li>
+            <li><strong>“芳香开窍”医工协同</strong>：<strong>冰片 (Borneol)</strong> 修饰纳米载体可逆调节内皮紧密连接（ZO-1/Occludin）并抑制 P-gp 外排，显著提升跨 BBB 递送效率。</li>
+            <li><strong>ROS/pH 响应性原位水凝胶</strong>：针对亚急性期脑实质缺损空腔，注射负载中药活性的水凝胶可原位成胶、长效缓释抑炎并作为物理支架引导轴突再生。</li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>常见表征与评价体系</strong>：材料端需提供 TEM 形貌、DLS 粒径/Zeta 电位、体外 ROS 响应释放曲线；动物端（多采用小鼠/大鼠 CCI 控皮层撞击模型）需提供活体荧光成像（IVIS）证明脑病灶富集、Evans Blue 渗漏评估 BBB 修复及 Morris 水迷宫/mNSS 行为学验证。</p>
+          </div>
+        `
+      },
+      '2-3': {
+        tag: '第二章 · 2-3 组学 × 中医药',
+        accent: 'teal',
+        title: '多维度解析复方调控网络与证据链',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li><strong>单细胞与空间转录组 (scRNA-seq / Spatial)</strong>：精准描绘经典方剂（如补阳还五汤、血府逐瘀汤、醒脑静等研究脉络）对 TBI 病灶周边<strong>小胶质细胞亚群、星形胶质细胞及血管内皮细胞</strong>的细胞类型特异性调控。</li>
+            <li><strong>强证据 vs 弱证据分水岭</strong>：仅靠公共数据库网络药理学（TCMSP + PPI）属于<strong>假说生成（弱证据）</strong>；必须结合多组学验证 + <strong>基因敲降/敲除或药理学回补 (Rescue) 实验</strong>，才能构成高水平 SCI 认可的因果闭环。</li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>脑—肠轴与脑—免疫轴</strong>：近年多组学（16S rRNA + 靶向代谢组学）揭示部分口服活血/清热复方可通过调节肠道菌群代谢物（如短链脂肪酸 SCFAs）间接减轻 TBI 远端神经炎症。</p>
+          </div>
+        `
+      },
+      '2-4': {
+        tag: '第二章 · 2-4 章节 Boss',
+        accent: 'teal',
+        title: '代表性 SCI 研究范式精读与审稿人质询',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li>本关整合 2 篇<strong>代表性中医药医工交叉 SCI 研究范式精读报告</strong>，涵盖纳米仿生跨 BBB 递送与多组学机制解析两大主流方向。</li>
+            <li><strong>SCI 审稿高频“雷区”</strong>：
+              <br>1. 啮齿类 CCI 模型外推至人类高度异质性 TBI 的局限；
+              <br>2. 纳米载体在脑实质内的长期代谢清除与潜在毒性；
+              <br>3. 中药组分/复方的批次间化学指纹图谱质控标准化。
+            </li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>高质量 Rebuttal 原则</strong>：绝不回避审稿人质疑；对可补充的实验（如长期毒理、HPLC 指纹图谱）给出定量补充方案；对动物模型固有限制，在 Discussion 中诚恳阐明局限性并提出大动物/多模型验证路线。</p>
+          </div>
+        `
+      },
+      '3-1': {
+        tag: '第三章 · 3-1 神经 AI 全景',
+        accent: 'indigo',
+        title: '神经影像分割、ICU 时序预警与 Grad-CAM 质控',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li><strong>神经影像智能定量</strong>：3D CNN / Vision Transformer 实现急诊颅内出血秒级分割、血肿体积与中线移位自动测算；MRI/DTI 影像组学捕捉 CT 漏诊的 DAI。</li>
+            <li><strong>ICU 多模态时序预警</strong>：融合 ICP、ABP、cEEG 与 PbtO₂ 高频波形，提前数小时预测颅内压危象。</li>
+            <li><strong>临床医生必懂的 AI 质控</strong>：深度学习并非完美，在<strong>后颅窝骨性线束硬化伪影</strong>处易出现假阳性，在<strong>等密度亚急性硬膜下血肿</strong>处易出现假阴性，需借助 <strong>Grad-CAM 热力图</strong>核验模型关注区域。</li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>核心评估指标</strong>：分类任务看 <strong>AUC-ROC</strong> 与敏感度/特异度平衡；血肿分割任务看 <strong>Dice 相似系数</strong>；临床落地前必须检验模型在跨设备、跨医院外部队列中的校准度（Calibration）。</p>
+          </div>
+        `
+      },
+      '3-2': {
+        tag: '第三章 · 3-2 跨界迁移矩阵',
+        accent: 'indigo',
+        title: '他山之石：多学科医学 AI 向 TBI 的迁移',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li><strong>肿瘤多模态大模型 → TBI 精准分型 (Endotyping)</strong>：融合急诊 CT + GFAP/UCH-L1 + GCS 动态轨迹，打破传统单一分级局限。</li>
+            <li><strong>AlphaFold / GNN → 铁死亡靶点与中药协同预测</strong>：加速筛选靶向继发损伤的小分子与中药多成分协同网络。</li>
+            <li><strong>心血管数字孪生 → 颅脑生物力学与 CPP 仿真</strong>：术前/用药前模拟个体化降颅压方案演变。</li>
+            <li><strong>医学 LLM + RAG → 创伤链核对与远期随访 Agent</strong>：基于循证指南辅助急诊核对与出院后癫痫/认知监测。</li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>迁移落地的三大方法学陷阱</strong>：1. 小样本高维特征导致的<strong>过拟合</strong>；2. 缺乏多中心<strong>外部队列验证</strong>；3. 医疗大语言模型的<strong>循证幻觉</strong>（必须通过 RAG 锚定权威指南）。</p>
+          </div>
+        `
+      },
+      '3-3': {
+        tag: '第三章 · 3-3 终极 Boss',
+        accent: 'indigo',
+        title: '转化医学课题架构师沙盒',
+        core: `
+          <ul class="space-y-2.5 text-xs leading-relaxed">
+            <li>融会贯通前三章所学：自由拼接 <strong>【TBI 病理靶点】+【中医药医工交叉策略】+【AI 赋能模块】</strong>，构思一项具备高水平 SCI 潜力的跨学科转化医学课题。</li>
+            <li>系统将基于转化医学评审逻辑，即时输出<strong>课题推荐标题、三维评审得分、方法学盲区预警与核心验证指标清单</strong>，并生成可一键复制的科研灵感卡。</li>
+          </ul>
+        `,
+        deep: `
+          <div class="space-y-2.5 text-xs leading-relaxed">
+            <p><strong>优秀交叉课题的黄金三角</strong>：临床痛点必须真实（第一章）+ 工程/药学干预必须有明确物理或分子增效逻辑（第二章）+ AI 模块必须解决传统方法无法处理的维度（多模态/时序/高通量），绝不为了用 AI 而生硬堆砌。</p>
+          </div>
+        `
+      }
+    };
+
+    function renderStageCanvas() {
+      const chKey = AppState.view;
+      const levels = LEVELS_META[chKey];
+      const stage = STAGE_KNOWLEDGE[AppState.stageId];
+      const isDone = !!AppState.completed[AppState.stageId];
+
+      const accentStyles = {
+        blue: { pillActive: 'bg-blue-600 text-white border-blue-600', tag: 'text-blue-600 dark:text-cyan-400 bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800' },
+        teal: { pillActive: 'bg-teal-600 text-white border-teal-600', tag: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800' },
+        indigo: { pillActive: 'bg-indigo-600 text-white border-indigo-600', tag: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800' }
+      }[stage.accent];
+
+      const main = document.getElementById('app-main');
+      main.innerHTML = `
+        <div class="space-y-5 animate-fade-up">
+          <!-- Stage Stepper Bar -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            ${levels.map(l => {
+              const active = l.id === AppState.stageId;
+              const done = !!AppState.completed[l.id];
+              return `
+                <button onclick="navigate('${chKey}', '${l.id}')" class="shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${active ? accentStyles.pillActive + ' shadow-sm' : 'bg-white dark:bg-[#111827] border-slate-200 dark:border-slate-800 hover:border-slate-400'}">
+                  <span>${l.short}</span>
+                  ${done ? `<span class="text-[10px] ${active ? 'text-white' : 'text-emerald-500'}">✓</span>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Split-Screen Main Stage -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left Panel: Knowledge Card -->
+            <section class="lg:col-span-5 bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${accentStyles.tag}">${stage.tag}</span>
+                ${isDone ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">✓ 已通关</span>` : ''}
+              </div>
+              <h2 class="text-lg font-bold leading-snug">${stage.title}</h2>
+
+              <!-- Core vs Deep Toggle -->
+              <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs">
+                <button onclick="AppState.depthMode='core';renderStageCanvas()" class="px-3 py-1 rounded-lg font-semibold transition-all ${AppState.depthMode === 'core' ? 'bg-white dark:bg-slate-700 shadow-xs text-[#0F2942] dark:text-white' : 'text-slate-500'}">核心考点</button>
+                <button onclick="AppState.depthMode='deep';renderStageCanvas()" class="px-3 py-1 rounded-lg font-semibold transition-all ${AppState.depthMode === 'deep' ? 'bg-white dark:bg-slate-700 shadow-xs text-[#0F2942] dark:text-white' : 'text-slate-500'}">深度机制</button>
+              </div>
+
+              <div class="pt-1 text-slate-700 dark:text-slate-300">
+                ${AppState.depthMode === 'core' ? stage.core : stage.deep}
+              </div>
+
+              <!-- Next Stage Quick Nav -->
+              <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                <button onclick="navigate('hub')" class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-medium">← 返回总控大厅</button>
+                ${getNextStageButton(chKey, AppState.stageId)}
+              </div>
+            </section>
+
+            <!-- Right Panel: Interactive Simulator / Lab -->
+            <section id="stage-lab-panel" class="lg:col-span-7 bg-white dark:bg-[#111827] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+              <!-- Populated per stage -->
+            </section>
+          </div>
+        </div>
+      `;
+
+      // Mount interactive stage module
+      mountStageLab(AppState.stageId);
+    }
+
+    function getNextStageButton(chKey, currentId) {
+      const all = [
+        ...LEVELS_META.ch1.map(l => ({ ch: 'ch1', id: l.id })),
+        ...LEVELS_META.ch2.map(l => ({ ch: 'ch2', id: l.id })),
+        ...LEVELS_META.ch3.map(l => ({ ch: 'ch3', id: l.id })),
+      ];
+      const idx = all.findIndex(x => x.id === currentId);
+      if (idx >= 0 && idx < all.length - 1) {
+        const next = all[idx + 1];
+        return `<button onclick="navigate('${next.ch}', '${next.id}')" class="font-semibold text-blue-600 dark:text-cyan-400 hover:underline">下一关 (${next.id}) →</button>`;
+      }
+      return `<button onclick="navigate('hub')" class="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">查看能力雷达 →</button>`;
+    }
+
+    function mountStageLab(stageId) {
+      const container = document.getElementById('stage-lab-panel');
+      switch (stageId) {
+        case '1-1': renderLab_1_1(container); break;
+        case '1-2': renderLab_1_2(container); break;
+        case '1-3': renderLab_1_3(container); break;
+        case '1-4': renderLab_1_4(container); break;
+        case '1-5': renderLab_1_5(container); break;
+        case '2-1': renderLab_2_1(container); break;
+        case '2-2': renderLab_2_2(container); break;
+        case '2-3': renderLab_2_3(container); break;
+        case '2-4': renderLab_2_4(container); break;
+        case '3-1': renderLab_3_1(container); break;
+        case '3-2': renderLab_3_2(container); break;
+        case '3-3': renderLab_3_3(container); break;
+      }
+    }
+
+    /*************************************************************************
+     * 5. CHAPTER 1 INTERACTIVE LABS (1-1 TO 1-5)
+     *************************************************************************/
+
+    /* --- 1-1: Biomechanics & Monro-Kellie Compliance Curve --- */
+    let lab11State = { lin: 40, ang: 30, vol: 35 };
+    function renderLab_1_1(el) {
+      const updateVisuals = () => {
+        const { lin, ang, vol } = lab11State;
+        // Exponential ICP model: baseline 10 mmHg, steep rise after 55 mL
+        const icp = Math.round(10 + (vol <= 50 ? vol * 0.14 : 7 + Math.pow((vol - 50) / 11, 2.15)));
+        const clampedIcp = Math.min(icp, 65);
+        const phase = vol < 50 ? { txt: '代偿期 (CSF/静脉血代偿)', cls: 'text-emerald-600 dark:text-emerald-400' }
+                    : vol < 75 ? { txt: '临界失代偿期 (ICP 快速攀升)', cls: 'text-amber-600 dark:text-amber-400' }
+                    : { txt: '脑疝高危期 (顺应性枯竭!)', cls: 'text-rose-600 dark:text-rose-400' };
+
+        document.getElementById('l11-icp-val').textContent = `${clampedIcp} mmHg`;
+        document.getElementById('l11-phase').textContent = phase.txt;
+        document.getElementById('l11-phase').className = `text-xs font-bold ${phase.cls}`;
+
+        // Update SVG Brain zones
+        const coupOpacity = Math.min(0.85, lin / 100);
+        const daiOpacity = Math.min(0.9, ang / 100);
+        document.getElementById('svg-coup').setAttribute('fill-opacity', coupOpacity.toFixed(2));
+        document.getElementById('svg-contrecoup').setAttribute('fill-opacity', (coupOpacity * 0.75).toFixed(2));
+        document.getElementById('svg-dai').setAttribute('stroke-opacity', daiOpacity.toFixed(2));
+
+        // Update Compliance Curve Dot (x: 20..220 for vol 0..120; y: 115..15 for icp 10..65)
+        const dotX = 20 + (vol / 120) * 200;
+        const dotY = 115 - ((clampedIcp - 10) / 55) * 100;
+        document.getElementById('l11-curve-dot').setAttribute('cx', dotX.toFixed(1));
+        document.getElementById('l11-curve-dot').setAttribute('cy', dotY.toFixed(1));
+      };
+
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">互动实验：颅脑受力分布 & Monro-Kellie 顺应性曲线</h3>
+            <span class="text-[11px] font-mono text-slate-400">BIOMECHANICS SIM</span>
+          </div>
+
+          <!-- Dual SVG Visuals -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Brain Cross-Section -->
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+              <div class="text-[11px] font-semibold text-slate-500 mb-1">受力与高危损伤脑区映射</div>
+              <svg viewBox="0 0 220 140" class="w-full h-32">
+                <!-- Skull -->
+                <ellipse cx="110" cy="70" rx="82" ry="56" fill="none" stroke="#64748B" stroke-width="5"/>
+                <!-- Brain Parenchyma -->
+                <ellipse cx="110" cy="70" rx="73" ry="48" fill="#E2E8F0" class="dark:fill-slate-800" stroke="#94A3B8" stroke-width="1.5"/>
+                <!-- Coup (Frontal) -->
+                <path id="svg-coup" d="M 40,55 Q 50,25 78,30 Q 65,70 78,110 Q 50,115 40,85 Z" fill="#E11D48" fill-opacity="0.4"/>
+                <!-- Contrecoup (Occipital) -->
+                <path id="svg-contrecoup" d="M 180,55 Q 170,25 142,30 Q 155,70 142,110 Q 170,115 180,85 Z" fill="#F59E0B" fill-opacity="0.3"/>
+                <!-- DAI (Corpus Callosum / Deep white matter shear) -->
+                <g id="svg-dai" stroke="#7C3AED" stroke-width="3" stroke-dasharray="4 3" stroke-opacity="0.3">
+                  <path d="M 75,65 Q 110,48 145,65" fill="none"/>
+                  <path d="M 80,78 Q 110,64 140,78" fill="none"/>
+                  <line x1="110" y1="75" x2="110" y2="108"/>
+                </g>
+                <text x="54" y="73" text-anchor="middle" class="fill-rose-700 dark:fill-rose-300 text-[9px] font-bold">冲击伤</text>
+                <text x="165" y="73" text-anchor="middle" class="fill-amber-700 dark:fill-amber-300 text-[9px] font-bold">对冲伤</text>
+                <text x="110" y="96" text-anchor="middle" class="fill-purple-700 dark:fill-purple-300 text-[9px] font-bold">DAI 剪切区</text>
+              </svg>
+            </div>
+
+            <!-- Volume-Pressure Compliance Curve -->
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-semibold text-slate-500">Monro-Kellie 顺应性曲线</span>
+                <span id="l11-icp-val" class="font-mono text-xs font-bold text-blue-600 dark:text-cyan-400">15 mmHg</span>
+              </div>
+              <svg viewBox="0 0 240 135" class="w-full h-32">
+                <!-- Axes -->
+                <line x1="20" y1="115" x2="225" y2="115" stroke="#94A3B8" stroke-width="1.5"/>
+                <line x1="20" y1="115" x2="20" y2="12" stroke="#94A3B8" stroke-width="1.5"/>
+                <!-- ICP 20 threshold -->
+                <line x1="20" y1="97" x2="225" y2="97" stroke="#E11D48" stroke-width="1" stroke-dasharray="3 3"/>
+                <text x="223" y="94" text-anchor="end" class="fill-rose-500 text-[8px] font-mono">ICP=20 警戒线</text>
+                <!-- Exponential curve -->
+                <path d="M 20,115 Q 95,112 115,100 T 175,45 T 218,16" fill="none" stroke="#2563EB" stroke-width="2.5"/>
+                <!-- Dynamic Point -->
+                <circle id="l11-curve-dot" cx="78" cy="108" r="5.5" fill="#E11D48" stroke="#fff" stroke-width="2"/>
+                <text x="122" y="130" text-anchor="middle" class="fill-slate-400 text-[9px]">颅内占位容积 ΔV (0–120 mL)</text>
+              </svg>
+              <div id="l11-phase" class="text-xs font-bold text-emerald-600 text-center">代偿期</div>
+            </div>
+          </div>
+
+          <!-- Sliders -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span>线加速度</span><span id="v-lin" class="font-mono font-bold">${lab11State.lin}%</span></div>
+              <input type="range" min="0" max="100" value="${lab11State.lin}" oninput="lab11State.lin=+this.value;document.getElementById('v-lin').textContent=this.value+'%';window._u11()" class="w-full"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span>角加速度 (旋转)</span><span id="v-ang" class="font-mono font-bold">${lab11State.ang}%</span></div>
+              <input type="range" min="0" max="100" value="${lab11State.ang}" oninput="lab11State.ang=+this.value;document.getElementById('v-ang').textContent=this.value+'%';window._u11()" class="w-full"/>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span>颅内占位 ΔV</span><span id="v-vol" class="font-mono font-bold">${lab11State.vol} mL</span></div>
+              <input type="range" min="0" max="120" value="${lab11State.vol}" oninput="lab11State.vol=+this.value;document.getElementById('v-vol').textContent=this.value+' mL';window._u11()" class="w-full"/>
+            </div>
+          </div>
+
+          <!-- Clearance Check -->
+          <div class="p-4 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/20 space-y-2.5">
+            <div class="text-xs font-bold">通关检验：高速车祸中患者头部遭受剧烈旋转剪切力，急诊 CT 未见明显大血肿但持续深昏迷（GCS 5），最可能的原发病理机制是？</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onclick="check11(false)" class="p-2.5 rounded-xl text-left text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500">A. 单纯头皮血肿</button>
+              <button onclick="check11(true)" class="p-2.5 rounded-xl text-left text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500">B. 弥漫性轴索损伤 (DAI)</button>
+            </div>
+            <div id="l11-feedback"></div>
+          </div>
+        </div>
+      `;
+      window._u11 = updateVisuals;
+      updateVisuals();
+    }
+    function check11(ok) {
+      const fb = document.getElementById('l11-feedback');
+      if (ok) {
+        markStageComplete('1-1');
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300"><strong>主治医师点评：</strong>准确！旋转角加速度极易在灰白质交界处、胼胝体及脑干引发 DAI，常规 CT 灵敏度低，需结合 MRI（SWI/DTI 序列）确诊。</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">再思考一下：旋转剪切力（角加速度）导致 CT 阴性但深昏迷的典型病变是什么？</div>`;
+      }
+    }
+
+    /* --- 1-2: Secondary Cascade Time-Window Puzzle --- */
+    const L12_EVENTS = [
+      { id: 'e1', label: '谷氨酸暴发释放与 NMDA 兴奋毒性', correct: 'hyper' },
+      { id: 'e2', label: '胞内 Ca²⁺ 超载与急性线粒体 ROS 爆发', correct: 'hyper' },
+      { id: 'e3', label: 'BBB 紧密连接 (ZO-1/Occludin) 降解与血管源性水肿', correct: 'acute' },
+      { id: 'e4', label: 'NLRP3 炎症小体激活与细胞焦亡/铁死亡启动', correct: 'acute' },
+      { id: 'e5', label: '小胶质细胞 M1/M2 极化失衡与持续神经炎症', correct: 'subacute' },
+      { id: 'e6', label: '反应性星形胶质细胞增生与胶质瘢痕形成', correct: 'subacute' },
+    ];
+    let l12Assign = {};
+    function renderLab_1_2(el) {
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">互动拼图：TBI 继发损伤时间窗归位</h3>
+            <span class="text-[11px] font-mono text-slate-400">CASCADE PUZZLE</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">点击下方每个分子事件对应的伤后时间窗，还原 TBI 继发级联瀑布的演进顺序：</p>
+
+          <div class="space-y-2.5">
+            ${L12_EVENTS.map(ev => `
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span class="text-xs font-semibold">${ev.label}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${[
+                    { k: 'hyper', t: '数分–数小时' },
+                    { k: 'acute', t: '数小时–24h' },
+                    { k: 'subacute', t: '1–7天及以上' }
+                  ].map(b => `
+                    <button onclick="l12Assign['${ev.id}']='${b.k}';renderLab_1_2(document.getElementById('stage-lab-panel'))" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${l12Assign[ev.id] === b.k ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-blue-400'}">${b.t}</button>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button onclick="verifyLab12()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">验证时间轴归位</button>
+            <button onclick="l12Assign={};renderLab_1_2(document.getElementById('stage-lab-panel'))" class="px-3 py-2 rounded-xl text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">重置</button>
+          </div>
+          <div id="l12-feedback"></div>
+        </div>
+      `;
+    }
+    function verifyLab12() {
+      let ok = 0;
+      L12_EVENTS.forEach(ev => { if (l12Assign[ev.id] === ev.correct) ok++; });
+      const fb = document.getElementById('l12-feedback');
+      if (ok === L12_EVENTS.length) {
+        markStageComplete('1-2');
+        fb.innerHTML = `<div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300"><strong>主治医师点评：</strong>全部归位精准！清晰把握“超急性兴奋毒性 → 急性 BBB 破坏/焦亡铁死亡 → 亚急性胶质极化与瘢痕”的时间窗，正是第二章医工交叉精准给药设计（如急性期纳米抑炎 vs 亚急性期水凝胶再生）的底层依据。</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300">当前归位正确 <strong>${ok}/6</strong> 项。提示：兴奋毒性与 Ca²⁺ 超载在伤后数分钟即爆发；BBB 破坏与细胞死亡在数小时至 24h 达峰；胶质极化与瘢痕主导 1–7 天及远期。</div>`;
+      }
+    }
+
+    /* --- 1-3: Emergency Triage Case Card + CT SVG --- */
+    function renderLab_1_3(el) {
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">急诊分诊病例卡：GCS 计算与头颅 CT 判读</h3>
+            <span class="text-[11px] font-mono text-rose-500 font-bold">ER TRIAGE</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+            <!-- Custom Precision Head CT SVG (Right Temporal Biconvex EDH + Midline Shift) -->
+            <div class="sm:col-span-5 flex flex-col items-center">
+              <svg viewBox="0 0 180 180" class="w-40 h-40 rounded-xl bg-black border border-slate-700 shadow-inner">
+                <!-- Skull ring -->
+                <ellipse cx="90" cy="90" rx="68" ry="76" fill="#1E293B" stroke="#E2E8F0" stroke-width="5.5"/>
+                <!-- Brain tissue -->
+                <ellipse cx="90" cy="90" rx="61" ry="69" fill="#334155"/>
+                <!-- Midline shifted to patient's left (viewer's right in radiological view) -->
+                <path d="M 90,22 Q 103,90 90,158" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3 2"/>
+                <!-- Ventricles compressed on left side of image (patient's right) -->
+                <path d="M 98,70 Q 108,88 98,108" fill="none" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>
+                <!-- Right Temporal Biconvex Epidural Hematoma (Radiological convention: patient's right is image left) -->
+                <path d="M 32,58 Q 62,88 32,124 Q 24,90 32,58 Z" fill="#F8FAFC" stroke="#FFFFFF" stroke-width="1"/>
+                <text x="12" y="18" class="fill-slate-400 text-[9px] font-mono">R</text>
+                <text x="162" y="18" class="fill-slate-400 text-[9px] font-mono">L</text>
+                <text x="90" y="172" text-anchor="middle" class="fill-cyan-400 text-[8px] font-mono">NCCT AXIAL · BONE/BRAIN</text>
+              </svg>
+              <span class="text-[10px] text-slate-400 mt-1 font-mono">放射学视角（左图=患者右侧）</span>
+            </div>
+
+            <!-- Clinical Vignette -->
+            <div class="sm:col-span-7 space-y-2 text-xs leading-relaxed">
+              <div class="font-bold text-slate-800 dark:text-slate-100">病史摘要：32 岁男性，骑行摔伤右侧颞部</div>
+              <p>伤后曾短暂昏迷 5 分钟，随后清醒能自行对话（<strong>中间清醒期</strong>）。2 小时后出现剧烈头痛、喷射性呕吐并迅速嗜睡。</p>
+              <div class="p-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[11px] space-y-1">
+                <div>• 查体：<strong>刺痛睁眼</strong>，<strong>言语错乱但能成句</strong>，<strong>刺痛可准确定位</strong>。</div>
+                <div>• 瞳孔：右侧瞳孔 5.0 mm 对光反射迟钝，左侧 2.5 mm。</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Inputs -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">1. 计算 GCS 总分</label>
+              <select id="l13-gcs" class="w-full p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono">
+                <option value="">请选择...</option>
+                <option value="8">GCS 8 (E2+V2+M4)</option>
+                <option value="11">GCS 11 (E2+V4+M5)</option>
+                <option value="13">GCS 13 (E3+V4+M6)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">2. 判读 CT 血肿类型</label>
+              <select id="l13-ct" class="w-full p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <option value="">请选择...</option>
+                <option value="edh">右侧硬膜外血肿 (双凸透镜)</option>
+                <option value="sdh">右侧硬膜下血肿 (新月形)</option>
+                <option value="sah">蛛网膜下腔出血</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">3. 首要急诊决策</label>
+              <select id="l13-act" class="w-full p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <option value="">请选择...</option>
+                <option value="obs">门诊观察 24 小时</option>
+                <option value="op">紧急开颅血肿清除术 + 降颅压</option>
+              </select>
+            </div>
+          </div>
+
+          <button onclick="verifyLab13()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">提交急诊分诊决策</button>
+          <div id="l13-feedback"></div>
+        </div>
+      `;
+    }
+    function verifyLab13() {
+      const g = document.getElementById('l13-gcs').value;
+      const c = document.getElementById('l13-ct').value;
+      const a = document.getElementById('l13-act').value;
+      const fb = document.getElementById('l13-feedback');
+      if (g === '11' && c === 'edh' && a === 'op') {
+        markStageComplete('1-3');
+        fb.innerHTML = `<div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300"><strong>主治医师点评：</strong>决策果断精准！刺痛睁眼(E2)+言语错乱(V4)+刺痛定位(M5)=GCS 11；CT 典型双凸透镜影伴中线左移及右侧瞳孔散大（小脑幕切迹疝先兆），必须争分夺秒行急诊开颅血肿清除！</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">分诊有误，请核对：可点击右上角“随身工具箱”使用 GCS 实时计算器辅助核验 E/V/M 分值，并注意 CT 高密度影的双凸透镜形态。</div>`;
+      }
+    }
+
+    /* --- 1-4: ICU Dynamic Parameter Sandbox with LIVE HTML5 Canvas --- */
+    let icuState = {
+      hob: false,       // 床头抬高30°: -3 ICP
+      sedation: false,  // 镇痛镇静: -4 ICP, -4 MAP
+      osmotic: false,   // 3%高渗盐水/甘露醇: -7 ICP, +2 MAP
+      norepi: false,    // 去甲肾上腺素: +12 MAP
+      hypervent: false, // 激进过度通气: -6 ICP, PaCO2=24 -> ISCHEMIA!
+      evd: false        // 脑室外引流: -5 ICP
+    };
+
+    function calcICUParams() {
+      let icp = 29, map = 82, paco2 = 40;
+      if (icuState.hob) icp -= 3;
+      if (icuState.sedation) { icp -= 4; map -= 4; }
+      if (icuState.osmotic) { icp -= 7; map += 2; }
+      if (icuState.norepi) map += 12;
+      if (icuState.hypervent) { icp -= 6; paco2 = 24; }
+      if (icuState.evd) icp -= 5;
+      icp = Math.max(6, icp);
+      const cpp = map - icp;
+      return { icp, map, cpp, paco2, ischemia: paco2 < 30 };
+    }
+
+    function renderLab_1_4(el) {
+      stopICUAnimation();
+      const p = calcICUParams();
+      const items = [
+        { k: 'hob', title: '床头抬高 30° + 颈部正中位', sub: '促进颈静脉回流 (ICP -3)' },
+        { k: 'sedation', title: '充分镇痛镇静 (丙泊酚/瑞芬太尼)', sub: '降低脑代谢 (ICP -4, MAP -4)' },
+        { k: 'osmotic', title: '3% 高渗盐水 / 20% 甘露醇', sub: '渗透脱水降颅压 (ICP -7, MAP +2)' },
+        { k: 'norepi', title: '去甲肾上腺素升压支持', sub: '维持脑灌注压 (MAP +12)' },
+        { k: 'evd', title: '脑室外引流 (EVD)', sub: '引流脑脊液 (ICP -5)' },
+        { k: 'hypervent', title: '激进过度通气 (PaCO₂→24)', sub: '强力缩血管 (ICP -6, 极高缺血风险!)', danger: true },
+      ];
+
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">ICU 神经重症动态调参沙盘</h3>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-900 text-emerald-400">目标: ICP&lt;20 &amp; CPP 60–75</span>
+          </div>
+
+          <!-- Live ICU Monitor Screen -->
+          <div class="rounded-2xl bg-[#070D19] border border-slate-700 p-3.5 text-white shadow-inner space-y-2.5">
+            <div class="grid grid-cols-4 gap-2 text-center font-mono">
+              <div class="p-2 rounded-xl bg-slate-900/90 border ${p.icp >= 20 ? 'border-rose-500/80' : 'border-emerald-500/50'}">
+                <div class="text-[10px] text-slate-400">ICP (mmHg)</div>
+                <div id="icu-icp" class="text-lg font-bold ${p.icp >= 20 ? 'text-rose-400 animate-pulse' : 'text-emerald-400'}">${p.icp}</div>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-900/90 border border-slate-700">
+                <div class="text-[10px] text-slate-400">MAP (mmHg)</div>
+                <div id="icu-map" class="text-lg font-bold text-amber-400">${p.map}</div>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-900/90 border ${(p.cpp < 60 || p.cpp > 75) ? 'border-rose-500/80' : 'border-cyan-500/60'}">
+                <div class="text-[10px] text-slate-400">CPP (MAP-ICP)</div>
+                <div id="icu-cpp" class="text-lg font-bold ${(p.cpp < 60 || p.cpp > 75) ? 'text-rose-400' : 'text-cyan-400'}">${p.cpp}</div>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-900/90 border ${p.ischemia ? 'border-rose-500' : 'border-slate-700'}">
+                <div class="text-[10px] text-slate-400">PaCO₂ (mmHg)</div>
+                <div id="icu-paco2" class="text-lg font-bold ${p.ischemia ? 'text-rose-500 animate-pulse' : 'text-slate-200'}">${p.paco2}</div>
+              </div>
+            </div>
+
+            ${p.ischemia ? `<div class="px-3 py-1.5 rounded-lg bg-rose-600/25 border border-rose-500 text-rose-300 text-xs font-semibold text-center">⚠ 红牌警告：PaCO₂ 降至 24 mmHg，已诱发脑血管痉挛与医源性脑缺血！</div>` : ''}
+
+            <canvas id="icu-canvas" class="w-full h-28 rounded-xl bg-[#040812] border border-slate-800 block"></canvas>
+          </div>
+
+          <!-- Clinical Intervention Toggles -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${items.map(it => {
+              const on = icuState[it.k];
+              return `
+                <button onclick="icuState['${it.k}']=!icuState['${it.k}'];renderLab_1_4(document.getElementById('stage-lab-panel'))" class="p-3 rounded-xl text-left border transition-all flex items-center justify-between gap-2 ${on ? (it.danger ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-500' : 'bg-blue-50 dark:bg-blue-950/50 border-blue-500') : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-400'}">
+                  <div>
+                    <div class="text-xs font-bold">${it.title}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">${it.sub}</div>
+                  </div>
+                  <span class="shrink-0 w-9 h-5 rounded-full p-0.5 transition-colors ${on ? (it.danger ? 'bg-rose-600' : 'bg-blue-600') : 'bg-slate-300 dark:bg-slate-600'}">
+                    <span class="block w-4 h-4 rounded-full bg-white transition-transform ${on ? 'translate-x-4' : ''}"></span>
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button onclick="verifyLab14()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">提交 ICU 调控方案</button>
+            <button onclick="icuState={hob:false,sedation:false,osmotic:false,norepi:false,hypervent:false,evd:false};renderLab_1_4(document.getElementById('stage-lab-panel'))" class="px-3 py-2 rounded-xl text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">恢复危象初始值</button>
+          </div>
+          <div id="l14-feedback"></div>
+        </div>
+      `;
+
+      startICUCanvas(p);
+    }
+
+    function startICUCanvas(params) {
+      const canvas = document.getElementById('icu-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      let t = 0;
+
+      function draw() {
+        ctx.fillStyle = '#040812';
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle grid
+        ctx.strokeStyle = 'rgba(51,65,85,0.35)';
+        ctx.lineWidth = 1;
+        for (let y = 20; y < H; y += 25) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+
+        // ABP/MAP Waveform (Amber, upper half)
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let x = 0; x < W; x += 2) {
+          const phase = (x * 0.045 + t) % (Math.PI * 2);
+          const beat = Math.sin(phase) * 11 + Math.sin(phase * 2 - 0.6) * 4.5;
+          const y = 34 - beat * (params.map / 90);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // ICP Waveform (Cyan/Rose, lower half)
+        ctx.strokeStyle = params.icp >= 20 ? '#F43F5E' : '#22D3EE';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x < W; x += 2) {
+          const phase = (x * 0.045 + t) % (Math.PI * 2);
+          // P1, P2, P3 intracranial compliance pulse
+          const p2Amp = params.icp >= 20 ? 9 : 4;
+          const wave = Math.sin(phase) * 5 + Math.sin(phase * 2) * p2Amp * 0.5;
+          const base = 92 - (params.icp - 10) * 0.85;
+          const y = Math.max(58, Math.min(H - 8, base - wave));
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Labels
+        ctx.fillStyle = '#F59E0B';
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.fillText('ABP', 8, 14);
+        ctx.fillStyle = params.icp >= 20 ? '#F43F5E' : '#22D3EE';
+        ctx.fillText('ICP', 8, 66);
+
+        t += 0.07;
+        icuAnimFrame = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    function verifyLab14() {
+      const p = calcICUParams();
+      const fb = document.getElementById('l14-feedback');
+      if (p.ischemia) {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300"><strong>调控失败：</strong>虽然 ICP 下降，但激进过度通气导致 PaCO₂ &lt; 30 mmHg，引发医源性脑缺血！请关闭过度通气，改用阶梯式体位、镇静、渗透疗法或 EVD。</div>`;
+      } else if (p.icp < 20 && p.cpp >= 60 && p.cpp <= 75) {
+        markStageComplete('1-4');
+        fb.innerHTML = `<div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300"><strong>主治医师点评：</strong>教科书级的神经重症稳态调控！成功将 ICP 压至 ${p.icp} mmHg (&lt;20) 且维持 CPP=${p.cpp} mmHg (60–75) 的最佳灌注窗，同时避免了低血压与过度通气脑缺血。</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300">尚未达标：当前 ICP=${p.icp} mmHg，CPP=${p.cpp} mmHg。请同时满足 <strong>ICP &lt; 20</strong> 且 <strong>CPP 在 60–75 mmHg</strong> 之间。</div>`;
+      }
+    }
+
+    /* --- 1-5: NVU Remodeling & Long-Term Management --- */
+    let l15Ans = {};
+    function renderLab_1_5(el) {
+      const qs = [
+        {
+          id: 'q1', q: '1. 重型 TBI 患者出院前，关于预防创伤后癫痫（PTE）的规范用药时长为？',
+          opts: ['伤后 7 天内短期预防早期发作，不推荐长期预防晚期癫痫', '必须终身口服苯妥英钠以杜绝晚期癫痫']
+        },
+        {
+          id: 'q2', q: '2. 慢性创伤性脑病（CTE）最具特征性的神经病理标志物是？',
+          opts: ['大脑皮层脑沟深处血管周围异常磷酸化 Tau 蛋白（p-Tau）沉积', '单纯基底节区钙化']
+        },
+        {
+          id: 'q3', q: '3. 患者伤后 4 个月出现步态拖曳、认知减退与尿失禁，首先应警惕的远期并发症是？',
+          opts: ['创伤后正常压力脑积水（NPH）', '急性硬膜外血肿']
+        }
+      ];
+      el.innerHTML = `
+        <div class="space-y-4">
+          <h3 class="font-bold text-sm">远期管理与并发症决策考核</h3>
+          <div class="space-y-3">
+            ${qs.map(q => `
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="text-xs font-bold">${q.q}</div>
+                <div class="space-y-1.5">
+                  ${q.opts.map((o, idx) => `
+                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer text-xs">
+                      <input type="radio" name="l15_${q.id}" onchange="l15Ans['${q.id}']=${idx}" ${l15Ans[q.id]===idx?'checked':''} class="accent-blue-600"/>
+                      <span>${o}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <button onclick="verifyLab15()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">提交远期管理方案</button>
+          <div id="l15-feedback"></div>
+        </div>
+      `;
+    }
+    function verifyLab15() {
+      const fb = document.getElementById('l15-feedback');
+      if (l15Ans.q1 === 0 && l15Ans.q2 === 0 && l15Ans.q3 === 0) {
+        markStageComplete('1-5');
+        fb.innerHTML = `<div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300"><strong>主治医师点评：</strong>第一章全线贯通！你已完整掌握 TBI 从生物力学到远期神经重塑的临床循证框架，准备好进入第二章探索中医药医工交叉前沿了吗？</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">部分选项有误，请结合左侧知识卡片核对 PTE 用药窗口、CTE 病理特征及 NPH 三联征。</div>`;
+      }
+    }
+
+    /*************************************************************************
+     * 6. CHAPTER 2 INTERACTIVE LABS (2-1 TO 2-4)
+     *************************************************************************/
+
+    /* --- 2-1: TCM Translational Bottlenecks Matching --- */
+    function renderLab_2_1(el) {
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">转化失败诊断室：匹配最优医工破局策略</h3>
+            <span class="text-[11px] font-mono text-teal-600 dark:text-teal-400">TRANSLATIONAL DX</span>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="font-bold">案例 A：静脉注射游离三七总皂苷治疗小鼠 TBI，脑组织内药物浓度不足血浆 1%，疗效微弱。</div>
+              <select id="l21-a" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="">选择医工破局方案...</option>
+                <option value="bbb">冰片修饰或细胞膜仿生纳米载体，提升跨 BBB 递送与病灶富集</option>
+                <option value="omics">仅扩大给药剂量 50 倍</option>
+              </select>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="font-bold">案例 B：亚急性期 TBI 脑皮层遗留 3 mm 囊性空腔，普通口服中药无法提供轴突再生微环境。</div>
+              <select id="l21-b" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="">选择医工破局方案...</option>
+                <option value="hydrogel">构建负载中药活性成分的 ROS 响应可注射原位水凝胶支架</option>
+                <option value="oral">改用普通片剂口服</option>
+              </select>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="font-bold">案例 C：经典活血化瘀复方投稿 SCI 一区被拒，审稿人指出“多靶点调控机制停留在黑箱”。</div>
+              <select id="l21-c" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="">选择医工破局方案...</option>
+                <option value="omics">单细胞转录组 + 代谢组学筛选关键靶点，并行基因敲降/回补验证</option>
+                <option value="cite">仅增加 20 篇古代医案引用</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="verifyLab21()" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm">提交诊断方案</button>
+          <div id="l21-feedback"></div>
+        </div>
+      `;
+    }
+    function verifyLab21() {
+      const a = document.getElementById('l21-a').value;
+      const b = document.getElementById('l21-b').value;
+      const c = document.getElementById('l21-c').value;
+      const fb = document.getElementById('l21-feedback');
+      if (a === 'bbb' && b === 'hydrogel' && c === 'omics') {
+        markStageComplete('2-1');
+        fb.innerHTML = `<div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300"><strong>SCI 审稿人批注：</strong>切中要害！你已精准掌握中医药向现代转化医学跃升的三大工程与组学支点。</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">存在不匹配项，请针对“跨 BBB”、“物理空腔支架”与“机制黑箱”分别选择最精准的医工策略。</div>`;
+      }
+    }
+
+    /* --- 2-2: Material × TCM Smart BBB Delivery Workbench --- */
+    let l22 = { goal: 'acute', carrier: 'macrophage', payload: 'tmp' };
+    function evalLab22() {
+      let bbb = 45, target = 45, windowMatch = 50, comment = '';
+      if (l22.goal === 'acute') {
+        if (l22.carrier === 'macrophage') { bbb = 88; target = 94; windowMatch = 90; comment = '巨噬细胞膜仿生载体具备天然炎性趋化性，高度契合急性期神经炎症风暴的精准靶向抑炎！'; }
+        else if (l22.carrier === 'borneol') { bbb = 95; target = 82; windowMatch = 88; comment = '冰片修饰脂质体可逆开启 BBB 紧密连接，实现急性期快速高浓度入脑！'; }
+        else { bbb = 55; target = 70; windowMatch = 62; comment = '原位水凝胶更适合亚急性期填补脑组织空腔与长效缓释，急性期静脉纳米递送更具时效优势。'; }
+      } else {
+        if (l22.carrier === 'hydrogel') { bbb = 92; target = 95; windowMatch = 96; comment = '原位可注射 ROS 响应水凝胶直接绕过 BBB、填补创伤空腔并长效缓释促神经再生，完美匹配亚急性期需求！'; }
+        else if (l22.carrier === 'macrophage') { bbb = 76; target = 72; windowMatch = 68; comment = '纳米粒半衰期较短，难以在亚急性期提供长达数周的物理轴突再生支架。'; }
+        else { bbb = 80; target = 65; windowMatch = 64; comment = '冰片脂质体擅长急性期快速跨 BBB，但缺乏亚急性期组织工程支架支撑作用。'; }
+      }
+      // Payload synergy bonus
+      if ((l22.goal === 'acute' && (l22.payload === 'tmp' || l22.payload === 'hsya')) ||
+          (l22.goal === 'subacute' && (l22.payload === 'pns' || l22.payload === 'tan'))) {
+        windowMatch = Math.min(98, windowMatch + 4);
+      }
+      const total = Math.round((bbb + target + windowMatch) / 3);
+      return { bbb, target, windowMatch, total, comment };
+    }
+
+    function renderLab_2_2(el) {
+      const res = evalLab22();
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">智能跨 BBB 中药递送系统组装台</h3>
+            <span class="font-mono text-xs font-bold ${res.total >= 85 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600'}">综合评分: ${res.total}/100</span>
+          </div>
+
+          <!-- BioRender-Style SVG Schematic -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+            <svg viewBox="0 0 360 110" class="w-full h-28">
+              <!-- Blood Vessel / BBB Layer -->
+              <rect x="0" y="0" width="360" height="34" fill="#FEE2E2" class="dark:fill-rose-950/40"/>
+              <text x="10" y="14" class="fill-rose-600 dark:fill-rose-300 text-[9px] font-bold">脑微血管腔 (Blood)</text>
+              <!-- Endothelial Cells (Tight Junctions) -->
+              ${[0,1,2,3,4,5].map(i => `<rect x="${i*60+4}" y="34" width="52" height="14" rx="4" fill="#0D9488" fill-opacity="0.85"/>`).join('')}
+              <text x="180" y="44" text-anchor="middle" class="fill-white text-[8px] font-bold">血脑屏障内皮细胞 (ZO-1 / Occludin 紧密连接)</text>
+              <!-- Brain Parenchyma / TBI Lesion -->
+              <rect x="0" y="48" width="360" height="62" fill="#E0F2FE" class="dark:fill-slate-800/80"/>
+              <ellipse cx="265" cy="82" rx="68" ry="22" fill="#FEF3C7" class="dark:fill-amber-950/50" stroke="#D97706" stroke-dasharray="3 2"/>
+              <text x="265" y="85" text-anchor="middle" class="fill-amber-700 dark:fill-amber-300 text-[9px] font-bold">TBI 炎性/空腔病灶微环境</text>
+
+              <!-- Carrier Visual -->
+              ${l22.carrier === 'hydrogel' ? `
+                <ellipse cx="265" cy="82" rx="46" ry="15" fill="#14B8A6" fill-opacity="0.45" stroke="#0D9488" stroke-width="2"/>
+                <text x="265" y="75" text-anchor="middle" class="fill-teal-900 dark:fill-teal-200 text-[8px] font-bold">原位水凝胶缓释支架</text>
+              ` : `
+                <circle cx="110" cy="22" r="9" fill="#0D9488" stroke="#F59E0B" stroke-width="2.5"/>
+                <path d="M 122,25 Q 175,45 215,72" fill="none" stroke="#0D9488" stroke-width="2" stroke-dasharray="3 2"/>
+                <circle cx="222" cy="76" r="10" fill="#0D9488" stroke="#F59E0B" stroke-width="2.5"/>
+                <text x="110" y="25" text-anchor="middle" class="fill-white text-[7px] font-bold">NP</text>
+              `}
+            </svg>
+          </div>
+
+          <!-- 3-Selector Workbench -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold mb-1 text-teal-700 dark:text-teal-400">1. 治疗目标场景</label>
+              <select onchange="l22.goal=this.value;renderLab_2_2(document.getElementById('stage-lab-panel'))" class="w-full p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <option value="acute" ${l22.goal==='acute'?'selected':''}>急性期强效抑炎抗氧化</option>
+                <option value="subacute" ${l22.goal==='subacute'?'selected':''}>亚急性期填补空腔促再生</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-teal-700 dark:text-teal-400">2. 医工载体平台</label>
+              <select onchange="l22.carrier=this.value;renderLab_2_2(document.getElementById('stage-lab-panel'))" class="w-full p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <option value="macrophage" ${l22.carrier==='macrophage'?'selected':''}>巨噬细胞膜仿生纳米粒</option>
+                <option value="borneol" ${l22.carrier==='borneol'?'selected':''}>冰片修饰靶向脂质体</option>
+                <option value="hydrogel" ${l22.carrier==='hydrogel'?'selected':''}>ROS 响应可注射水凝胶</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-teal-700 dark:text-teal-400">3. 中药活性载荷</label>
+              <select onchange="l22.payload=this.value;renderLab_2_2(document.getElementById('stage-lab-panel'))" class="w-full p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <option value="tmp" ${l22.payload==='tmp'?'selected':''}>川芎嗪 (TMP · 活血抑炎)</option>
+                <option value="pns" ${l22.payload==='pns'?'selected':''}>三七总皂苷 (PNS · 促神经修复)</option>
+                <option value="tan" ${l22.payload==='tan'?'selected':''}>丹参酮 IIA (抗凋亡/促再生)</option>
+                <option value="hsya" ${l22.payload==='hsya'?'selected':''}>羟基红花黄色素 A (抗氧化)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Animated Performance Gauges -->
+          <div class="grid grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs">
+            ${[
+              { l: 'BBB 穿透/绕过', v: res.bbb },
+              { l: '病灶靶向富集', v: res.target },
+              { l: '缓释窗口匹配', v: res.windowMatch }
+            ].map(g => `
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-[11px] text-slate-500">${g.l}</span><span class="font-mono font-bold">${g.v}%</span></div>
+                <div class="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div class="h-full bg-teal-600 transition-all duration-300" style="width:${g.v}%"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="p-3 rounded-xl bg-teal-50/60 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-xs text-teal-900 dark:text-teal-200">
+            <strong>系统转化评价：</strong>${res.comment}
+          </div>
+
+          <button onclick="verifyLab22()" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm">验证并锁定递送方案 (需 ≥85 分)</button>
+          <div id="l22-feedback"></div>
+        </div>
+      `;
+    }
+    function verifyLab22() {
+      const res = evalLab22();
+      const fb = document.getElementById('l22-feedback');
+      if (res.total >= 85) {
+        markStageComplete('2-2');
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300"><strong>SCI 审稿人批注：</strong>工程设计与病理时间窗高度契合（${res.total}分）！这套载药逻辑具备极佳的动物实验转化潜力。</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300">当前评分 ${res.total} 分（需 ≥85 分）。请重新匹配“治疗目标场景”与“医工载体平台”的时空特性。</div>`;
+      }
+    }
+
+    /* --- 2-3: Omics × TCM Evidence Chain Appraisal --- */
+    const L23_CASES = [
+      { id: 'c1', txt: '仅通过 TCMSP 数据库检索复方成分，绘制 PPI 蛋白互作网络与 KEGG 富集图，即宣称揭示了治疗 TBI 的分子机制。', ans: 'weak' },
+      { id: 'c2', txt: '利用 scRNA-seq 发现复方显著抑制小胶质细胞 NLRP3 焦亡亚群，并在小鼠 CCI 模型中通过靶点回补（Rescue）实验验证了神经功能逆转。', ans: 'strong' },
+      { id: 'c3', txt: '仅在体外 BV2 细胞系中加入中药粗提物检测细胞存活率，未做体内 BBB 穿透验证与行为学评估。', ans: 'weak' },
+      { id: 'c4', txt: '结合空间转录组与靶向代谢组学定位病灶周边脑—免疫轴关键代谢物，并以基因敲除小鼠证实该通路为复方起效的必需环节。', ans: 'strong' },
+    ];
+    let l23Pick = {};
+    function renderLab_2_3(el) {
+      el.innerHTML = `
+        <div class="space-y-4">
+          <h3 class="font-bold text-sm">证据链排雷：区分“弱证据”与“强因果证据链”</h3>
+          <div class="space-y-2.5">
+            ${L23_CASES.map((c, idx) => `
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="text-xs leading-relaxed"><strong>稿件设计 ${idx+1}：</strong>${c.txt}</div>
+                <div class="flex items-center gap-2">
+                  <button onclick="l23Pick['${c.id}']='weak';renderLab_2_3(document.getElementById('stage-lab-panel'))" class="px-3 py-1 rounded-lg text-xs font-semibold border ${l23Pick[c.id]==='weak'?'bg-amber-600 text-white border-amber-600':'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">弱证据 (停留在预测/相关性)</button>
+                  <button onclick="l23Pick['${c.id}']='strong';renderLab_2_3(document.getElementById('stage-lab-panel'))" class="px-3 py-1 rounded-lg text-xs font-semibold border ${l23Pick[c.id]==='strong'?'bg-teal-600 text-white border-teal-600':'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">强因果证据链</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <button onclick="verifyLab23()" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm">提交证据分级</button>
+          <div id="l23-feedback"></div>
+        </div>
+      `;
+    }
+    function verifyLab23() {
+      let ok = 0;
+      L23_CASES.forEach(c => { if (l23Pick[c.id] === c.ans) ok++; });
+      const fb = document.getElementById('l23-feedback');
+      if (ok === L23_CASES.length) {
+        markStageComplete('2-3');
+        fb.innerHTML = `<div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300"><strong>SCI 审稿人批注：</strong>火眼金睛！区分“假说生成”与“因果闭环验证”是发表高水平中医药交叉 SCI 的核心门槛。</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">当前判断正确 ${ok}/4 项。提示：凡缺乏体内因果敲降/回补或仅停留在数据库/体外细胞实验的均属弱证据。</div>`;
+      }
+    }
+
+    /* --- 2-4: Chapter 2 Boss · SCI Peer Review Challenge --- */
+    let l24Ans = {};
+    function renderLab_2_4(el) {
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">章节 Boss：代表性 SCI 范式精读 & Reviewer #2 质询</h3>
+            <span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-[11px] font-mono font-bold">PEER REVIEW</span>
+          </div>
+
+          <!-- 2 Structured SCI Paradigm Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-800 space-y-1.5">
+              <div class="font-bold text-teal-800 dark:text-teal-300">代表性 SCI 范式 A · 纳米仿生递送</div>
+              <p class="text-[11px] text-slate-600 dark:text-slate-300"><strong>设计：</strong>巨噬细胞膜包覆共载川芎嗪+冰片纳米粒，用于小鼠 CCI 控皮层撞击模型。</p>
+              <p class="text-[11px] text-slate-600 dark:text-slate-300"><strong>关键指标：</strong>TEM/DLS 表征、Evans Blue 渗漏降低 52%、抑制小胶质细胞焦亡、mNSS 与 Morris 水迷宫显著改善。</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 space-y-1.5">
+              <div class="font-bold text-amber-800 dark:text-amber-300">代表性 SCI 范式 B · 多组学机制解析</div>
+              <p class="text-[11px] text-slate-600 dark:text-slate-300"><strong>设计：</strong>单细胞转录组联合代谢组学解析活血化瘀经典方剂调控 TBI 神经血管单元重塑。</p>
+              <p class="text-[11px] text-slate-600 dark:text-slate-300"><strong>关键指标：</strong>锁定内皮—胶质互作配受体对，并结合条件性敲除模型完成因果验证。</p>
+            </div>
+          </div>
+
+          <!-- 3 Reviewer #2 Comments -->
+          <div class="space-y-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="font-bold text-rose-600 dark:text-rose-400">Reviewer #2 Comment 1：啮齿类 CCI 模型较为单一，如何应对人类 TBI 高度异质性的外推局限？</div>
+              <select onchange="l24Ans.r1=this.value" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="">选择最严谨的 Rebuttal 策略...</option>
+                <option value="ok">在讨论中诚恳阐明单一模型局限，并补充闭合性撞击/流体叩击（FPI）第二模型验证或提出大动物转化路线</option>
+                <option value="bad">反驳审稿人称小鼠模型与人类大脑结构完全一致</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="font-bold text-rose-600 dark:text-rose-400">Reviewer #2 Comment 2：纳米载体在 TBI 脑实质内的长期代谢清除与潜在毒性未交代！</div>
+              <select onchange="l24Ans.r2=this.value" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="">选择最严谨的 Rebuttal 策略...</option>
+                <option value="ok">补充 28–60 天长期活体示踪残留定量、主要脏器 H&E 病理切片及血生化肝肾功能安全评估</option>
+                <option value="bad">仅回复“本材料已有文献报道无毒”</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="font-bold text-rose-600 dark:text-rose-400">Reviewer #2 Comment 3：中药复方提取物批次间成分波动如何保证实验可重复性？</div>
+              <select onchange="l24Ans.r3=this.value" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="">选择最严谨的 Rebuttal 策略...</option>
+                <option value="ok">补充多批次 UPLC-MS/HPLC 化学指纹图谱相似度评价及核心指标成分定量质控标准</option>
+                <option value="bad">声明所有药材均在同一药房购买故无需质控</option>
+              </select>
+            </div>
+          </div>
+
+          <button onclick="verifyLab24()" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm">提交 Rebuttal 回复审稿人</button>
+          <div id="l24-feedback"></div>
+        </div>
+      `;
+    }
+    function verifyLab24() {
+      const fb = document.getElementById('l24-feedback');
+      if (l24Ans.r1 === 'ok' && l24Ans.r2 === 'ok' && l24Ans.r3 === 'ok') {
+        markStageComplete('2-4');
+        fb.innerHTML = `<div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300"><strong>Editor-in-Chief Decision: ACCEPT!</strong> 你以无懈可击的实验补救逻辑击败了 Reviewer #2，成功通关第二章！</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">Major Revision：存在不够严谨的回复策略，请确保针对模型外推、长期毒理与批次质控均给出定量补救方案。</div>`;
+      }
+    }
+
+    /*************************************************************************
+     * 7. CHAPTER 3 INTERACTIVE LABS (3-1 TO 3-3)
+     *************************************************************************/
+
+    /* --- 3-1: Neuro-AI Grad-CAM QC Inspector --- */
+    let l31Case = 1;
+    let l31Opacity = 70;
+    function renderLab_3_1(el) {
+      const isCase1 = l31Case === 1;
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">神经影像 AI 质控台 (Grad-CAM 热力图核验)</h3>
+            <div class="flex gap-1.5">
+              <button onclick="l31Case=1;renderLab_3_1(document.getElementById('stage-lab-panel'))" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${isCase1?'bg-indigo-600 text-white':'bg-slate-100 dark:bg-slate-800'}">病例 1</button>
+              <button onclick="l31Case=2;renderLab_3_1(document.getElementById('stage-lab-panel'))" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${!isCase1?'bg-indigo-600 text-white':'bg-slate-100 dark:bg-slate-800'}">病例 2</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center p-3.5 rounded-xl bg-slate-900 text-white border border-slate-700">
+            <div class="sm:col-span-5 flex flex-col items-center">
+              <svg viewBox="0 0 180 180" class="w-40 h-40 rounded-xl bg-black border border-slate-700">
+                <ellipse cx="90" cy="90" rx="66" ry="74" fill="#1E293B" stroke="#E2E8F0" stroke-width="5"/>
+                <ellipse cx="90" cy="90" rx="59" ry="67" fill="#334155"/>
+                ${isCase1 ? `
+                  <!-- Posterior fossa beam hardening streaks -->
+                  <line x1="42" y1="126" x2="138" y2="126" stroke="#94A3B8" stroke-width="3" stroke-opacity="0.7"/>
+                  <line x1="48" y1="133" x2="132" y2="133" stroke="#CBD5E1" stroke-width="2" stroke-opacity="0.5"/>
+                  <!-- Grad-CAM False Positive Heatmap -->
+                  <ellipse id="gc-overlay" cx="90" cy="129" rx="34" ry="12" fill="url(#heatGrad)" fill-opacity="${l31Opacity/100}"/>
+                ` : `
+                  <!-- Isodense Subacute SDH (subtle crescentic shift) -->
+                  <path d="M 145,45 Q 130,90 145,135 Q 154,90 145,45 Z" fill="#3B495E" stroke="#64748B" stroke-width="1"/>
+                  <path d="M 90,22 Q 80,90 90,158" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3 2"/>
+                  <!-- AI Missed it (empty/low attention in wrong spot) -->
+                  <circle id="gc-overlay" cx="72" cy="70" r="14" fill="url(#heatGrad)" fill-opacity="${(l31Opacity/100)*0.35}"/>
+                `}
+                <defs>
+                  <radialGradient id="heatGrad">
+                    <stop offset="0%" stop-color="#EF4444" />
+                    <stop offset="60%" stop-color="#F59E0B" />
+                    <stop offset="100%" stop-color="#06B6D4" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+              </svg>
+              <div class="w-full mt-2 px-2">
+                <div class="flex justify-between text-[10px] font-mono text-slate-400"><span>Grad-CAM 透明度</span><span>${l31Opacity}%</span></div>
+                <input type="range" min="0" max="100" value="${l31Opacity}" oninput="l31Opacity=+this.value;document.getElementById('gc-overlay').setAttribute('fill-opacity', (${isCase1?'1':'0.35'}*this.value/100).toFixed(2))" class="w-full"/>
+              </div>
+            </div>
+
+            <div class="sm:col-span-7 space-y-2 text-xs">
+              <div class="font-mono text-[11px] text-cyan-400">${isCase1 ? 'AI 预测：脑干/后颅窝出血 (置信度 0.89)' : 'AI 预测：未见明显高密度出血 (阴性, 置信度 0.91)'}</div>
+              <p class="text-slate-300 leading-relaxed">
+                ${isCase1
+                  ? '患者轻度外伤，意识完全清醒（GCS 15）。观察后颅窝横行条纹状伪影与红色 Grad-CAM 热力图重叠区域。'
+                  : '72 岁老年患者，2 周前轻度摔伤，近期渐进性右侧肢体无力。注意图像右侧（患者左侧）颅骨内板下与脑实质等密度的新月形占位及中线轻微右移。'}
+              </p>
+              <div class="pt-2 space-y-1.5">
+                <div class="font-semibold text-slate-200">你的临床质控判定：</div>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="verifyLab31('fp')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 border border-slate-600 text-xs font-semibold transition-colors">假阳性 (骨性线束硬化伪影误报)</button>
+                  <button onclick="verifyLab31('fn')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 border border-slate-600 text-xs font-semibold transition-colors">假阴性 (等密度亚急性硬膜下血肿漏诊)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="l31-feedback"></div>
+        </div>
+      `;
+    }
+    function verifyLab31(choice) {
+      const fb = document.getElementById('l31-feedback');
+      const ok = (l31Case === 1 && choice === 'fp') || (l31Case === 2 && choice === 'fn');
+      if (ok) {
+        markStageComplete('3-1');
+        fb.innerHTML = `<div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300"><strong>SCI 审稿人批注：</strong>质控精准！AI 辅助阅片绝不能“盲信置信度”，结合 Grad-CAM 热力图与临床体征排查后颅窝伪影（FP）及等密度亚急性血肿（FN）是医学生的必备素养。</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">判定有误，请拖动 Grad-CAM 滑块仔细核对当前病例的影像特征与 AI 预测结论。</div>`;
+      }
+    }
+
+    /* --- 3-2: Cross-Domain Medical AI Transfer Matrix --- */
+    function renderLab_3_2(el) {
+      el.innerHTML = `
+        <div class="space-y-4">
+          <h3 class="font-bold text-sm">跨界迁移推演：为 TBI 痛点匹配他山之石</h3>
+          <div class="space-y-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1.5">
+              <div class="font-bold">痛点 1：传统 GCS 分级过于粗糙，希望整合急诊 CT + 血液 GFAP/UCH-L1 + 生命体征实现精准分型。</div>
+              <select id="l32-1" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="">选择跨学科 AI 迁移范式...</option>
+                <option value="mm">肿瘤多模态预后大模型 → TBI 精准分型 (Endotyping)</option>
+                <option value="dt">心血管流体数字孪生</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1.5">
+              <div class="font-bold">痛点 2：希望在临床给药前，个体化仿真不同降颅压方案对某位重型 TBI 患者 CPP 的动态演变。</div>
+              <select id="l32-2" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="">选择跨学科 AI 迁移范式...</option>
+                <option value="dt">心血管/重症生理耦合数字孪生 (Digital Twin)</option>
+                <option value="gnn">AlphaFold 蛋白折叠</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1.5">
+              <div class="font-bold">痛点 3：上述模型在单中心训练集 AUC 达 0.97，投向临床转化前最核心的防翻车质控环节是？</div>
+              <select id="l32-3" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="">选择核心方法学质控...</option>
+                <option value="ext">开展多中心独立外部队列验证 (External Validation) 防止过拟合</option>
+                <option value="none">直接全院推广使用</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="verifyLab32()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm">验证跨界迁移方案</button>
+          <div id="l32-feedback"></div>
+        </div>
+      `;
+    }
+    function verifyLab32() {
+      const a = document.getElementById('l32-1').value;
+      const b = document.getElementById('l32-2').value;
+      const c = document.getElementById('l32-3').value;
+      const fb = document.getElementById('l32-feedback');
+      if (a === 'mm' && b === 'dt' && c === 'ext') {
+        markStageComplete('3-2');
+        fb.innerHTML = `<div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300"><strong>SCI 审稿人批注：</strong>跨学科迁移视野极佳！接下来进入终极 Boss 关卡，亲手架构你的 TBI 转化医学课题！</div>`;
+      } else {
+        fb.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">存在不匹配项，请结合左侧跨界迁移矩阵重新选择。</div>`;
+      }
+    }
+
+    /* --- 3-3: Ultimate Boss · Translational Proposal Sandbox --- */
+    let l33ProposalText = '';
+    function renderLab_3_3(el) {
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm">终极 Boss：TBI 转化医学课题架构师沙盒</h3>
+            <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-mono font-bold">SANDBOX</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
+              <label class="block font-bold text-blue-700 dark:text-blue-300 mb-1.5">Slot 1 · TBI 病理靶点</label>
+              <select id="s33-1" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="bbb">急性期血脑屏障破坏与脑水肿</option>
+                <option value="microglia">小胶质细胞极化与继发神经炎症</option>
+                <option value="dai">弥漫性轴索损伤与神经再生障碍</option>
+                <option value="icp">急性期颅内压危象与继发脑缺血</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-800">
+              <label class="block font-bold text-teal-700 dark:text-teal-300 mb-1.5">Slot 2 · 中医药医工策略</label>
+              <select id="s33-2" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="nano">冰片修饰仿生纳米递送中药单体</option>
+                <option value="hydrogel">ROS 响应负载中药原位水凝胶支架</option>
+                <option value="omics">多组学解析经典活血方药机制</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800">
+              <label class="block font-bold text-indigo-700 dark:text-indigo-300 mb-1.5">Slot 3 · AI 赋能模块</label>
+              <select id="s33-3" class="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <option value="radiomics">多模态影像组学 + 生物标志物精准分型</option>
+                <option value="gnn">图神经网络 (GNN) 预测复方多靶点协同</option>
+                <option value="twin">ICU 高频时序预警与生理数字孪生</option>
+              </select>
+            </div>
+          </div>
+
+          <button onclick="generateProposalCard()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-teal-600 to-indigo-600 hover:opacity-95 text-white text-xs font-bold shadow-md transition-all">
+            生成课题立题评估与科研灵感卡
+          </button>
+
+          <div id="l33-result"></div>
+        </div>
+      `;
+    }
+
+    function generateProposalCard() {
+      const s1 = document.getElementById('s33-1');
+      const s2 = document.getElementById('s33-2');
+      const s3 = document.getElementById('s33-3');
+      const t1 = s1.options[s1.selectedIndex].text;
+      const t2 = s2.options[s2.selectedIndex].text;
+      const t3 = s3.options[s3.selectedIndex].text;
+
+      // Deterministic scoring & tailored critique
+      const innovation = 91 + ((s1.selectedIndex + s2.selectedIndex + s3.selectedIndex) % 7);
+      const feasibility = 84 + ((s1.selectedIndex * 2 + s3.selectedIndex) % 9);
+      const rigor = 88 + ((s2.selectedIndex + s3.selectedIndex) % 8);
+
+      const title = `基于「${t3.split(' ')[0]}」赋能的「${t2}」靶向干预「${t1}」转化机制研究`;
+      const pitfall = s2.value === 'nano'
+        ? '需重点防范纳米载体长期脑内代谢残留毒性，并确保 AI 模型具备独立外部队列验证以防过拟合。'
+        : s2.value === 'hydrogel'
+        ? '需评估水凝胶原位成胶的生物相容性与降解动力学，并避免仅停留在相关性分析而缺乏靶点回补验证。'
+        : '需补充多批次 UPLC-MS 化学指纹图谱质控，并对 GNN/AI 预测的靶点开展基因敲降或敲除因果验证。';
+
+      const metrics = [
+        '动物模型：小鼠 CCI 控皮层撞击模型（必要时辅以 FPI 交叉验证）',
+        s2.value === 'omics' ? '药学与机制：UPLC-MS 质控 + scRNA-seq + 基因敲降回补 (Rescue)' : '医工表征：TEM/DLS/体外释放曲线 + IVIS 活体脑靶向成像',
+        '神经结局：Evans Blue / 免疫荧光 + mNSS 评分 + Morris 水迷宫',
+        'AI 评估：多中心外部验证 AUC-ROC、校准曲线 (Calibration) 与 Grad-CAM 可解释性'
+      ];
+
+      l33ProposalText = `【TBI 跨学科科研灵感卡】\n推荐课题：${title}\n三维评估：交叉创新性 ${innovation} | 临床可行性 ${feasibility} | 方法学严谨度 ${rigor}\n盲区预警：${pitfall}\n核心验证指标：\n- ${metrics.join('\n- ')}`;
+
+      markStageComplete('3-3');
+      document.getElementById('l33-result').innerHTML = `
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border-2 border-indigo-200 dark:border-indigo-800 space-y-3 animate-fade-up">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-mono font-bold text-indigo-600 dark:text-cyan-400 uppercase">TBI Interdisciplinary Research Card</span>
+              <h4 class="font-bold text-sm mt-0.5 leading-snug">${title}</h4>
+            </div>
+            <button onclick="copyProposal()" class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold">复制课题摘要</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center font-mono">
+            <div class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div class="text-[10px] text-slate-400">交叉创新性</div>
+              <div class="text-base font-bold text-indigo-600 dark:text-cyan-400">${innovation}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div class="text-[10px] text-slate-400">转化可行性</div>
+              <div class="text-base font-bold text-teal-600 dark:text-teal-400">${feasibility}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div class="text-[10px] text-slate-400">方法学严谨度</div>
+              <div class="text-base font-bold text-blue-600 dark:text-blue-400">${rigor}</div>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+            <strong>⚠ 方法学盲区预警：</strong>${pitfall}
+          </div>
+
+          <div class="text-xs space-y-1">
+            <div class="font-bold text-slate-700 dark:text-slate-200">推荐核心验证指标清单：</div>
+            <ul class="list-disc pl-4 space-y-0.5 text-slate-600 dark:text-slate-300">
+              ${metrics.map(m => `<li>${m}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function copyProposal() {
+      const ta = document.createElement('textarea');
+      ta.value = l33ProposalText;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('课题摘要已复制到剪贴板！', 'success');
+      } catch (e) {
+        showToast('复制失败，请手动选中复制', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /*************************************************************************
+     * 8. L3 CODEX SLIDE-OVER DRAWER (临床速查 / SCI 范式库 / AI 词典)
+     *************************************************************************/
+    function toggleCodex(open) {
+      const drawer = document.getElementById('codex-drawer');
+      const backdrop = document.getElementById('codex-backdrop');
+      if (open) {
+        backdrop.classList.remove('hidden');
+        drawer.classList.remove('translate-x-full');
+        renderCodex();
+      } else {
+        backdrop.classList.add('hidden');
+        drawer.classList.add('translate-x-full');
+      }
+    }
+
+    function switchCodexTab(tab) {
+      AppState.codexTab = tab;
+      renderCodex();
+    }
+
+    function renderCodex() {
+      ['clinical', 'sci', 'ai'].forEach(t => {
+        const el = document.getElementById(`ctab-${t}`);
+        el.className = `codex-tab py-1.5 rounded-lg text-xs font-semibold transition-all ${AppState.codexTab === t ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-cyan-400 shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`;
+      });
+
+      const body = document.getElementById('codex-body');
+      if (AppState.codexTab === 'clinical') {
+        const total = AppState.gcs.e + AppState.gcs.v + AppState.gcs.m;
+        const sev = total <= 8 ? { t: '重度 TBI (GCS ≤ 8 · 强烈提示气管插管保护气道!)', c: 'text-rose-600 bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800' }
+                  : total <= 12 ? { t: '中度 TBI (严密监测意识与复查 CT)', c: 'text-amber-700 bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800' }
+                  : { t: '轻度 TBI (结合红旗症状与 GFAP/UCH-L1 评估)', c: 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800' };
+
+        body.innerHTML = `
+          <!-- Interactive GCS Calculator -->
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm">GCS 评分实时计算器</h3>
+              <span class="font-mono text-lg font-bold text-blue-600 dark:text-cyan-400">GCS ${total}</span>
+            </div>
+            <div class="p-2.5 rounded-xl border text-xs font-semibold ${sev.c}">${sev.t}</div>
+
+            <div class="space-y-2 text-xs">
+              <div>
+                <label class="font-semibold text-slate-500">睁眼反应 (E: ${AppState.gcs.e})</label>
+                <select onchange="AppState.gcs.e=+this.value;renderCodex()" class="w-full mt-1 p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                  <option value="4" ${AppState.gcs.e===4?'selected':''}>4 - 自动睁眼</option>
+                  <option value="3" ${AppState.gcs.e===3?'selected':''}>3 - 呼唤睁眼</option>
+                  <option value="2" ${AppState.gcs.e===2?'selected':''}>2 - 刺痛睁眼</option>
+                  <option value="1" ${AppState.gcs.e===1?'selected':''}>1 - 无睁眼反应</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-semibold text-slate-500">语言反应 (V: ${AppState.gcs.v})</label>
+                <select onchange="AppState.gcs.v=+this.value;renderCodex()" class="w-full mt-1 p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                  <option value="5" ${AppState.gcs.v===5?'selected':''}>5 - 回答切题</option>
+                  <option value="4" ${AppState.gcs.v===4?'selected':''}>4 - 言语错乱但成句</option>
+                  <option value="3" ${AppState.gcs.v===3?'selected':''}>3 - 用词不当</option>
+                  <option value="2" ${AppState.gcs.v===2?'selected':''}>2 - 只能发声/呻吟</option>
+                  <option value="1" ${AppState.gcs.v===1?'selected':''}>1 - 无语言反应</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-semibold text-slate-500">运动反应 (M: ${AppState.gcs.m})</label>
+                <select onchange="AppState.gcs.m=+this.value;renderCodex()" class="w-full mt-1 p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                  <option value="6" ${AppState.gcs.m===6?'selected':''}>6 - 遵嘱动作</option>
+                  <option value="5" ${AppState.gcs.m===5?'selected':''}>5 - 刺痛定位</option>
+                  <option value="4" ${AppState.gcs.m===4?'selected':''}>4 - 刺痛躲避</option>
+                  <option value="3" ${AppState.gcs.m===3?'selected':''}>3 - 去皮层屈曲</option>
+                  <option value="2" ${AppState.gcs.m===2?'selected':''}>2 - 去大脑强直伸展</option>
+                  <option value="1" ${AppState.gcs.m===1?'selected':''}>1 - 无运动反应</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- CPP Formula & Marshall CT -->
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+            <h3 class="font-bold text-sm">核心公式与 Marshall CT 速查</h3>
+            <div class="font-mono p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              CPP = MAP - ICP (目标: 60–70 mmHg)<br/>
+              ICP 警戒线: &lt; 20–22 mmHg
+            </div>
+            <ul class="space-y-1 text-slate-600 dark:text-slate-300 pt-1">
+              <li><strong>Marshall I</strong>：CT 未见明显颅内异常。</li>
+              <li><strong>Marshall II</strong>：基底池清晰，中线移位 ≤5 mm，无 &gt;25 mL 病灶。</li>
+              <li><strong>Marshall III</strong>：基底池受压/消失，中线移位 ≤5 mm（脑肿胀）。</li>
+              <li><strong>Marshall IV</strong>：中线移位 &gt;5 mm，无 &gt;25 mL 占位。</li>
+            </ul>
+          </div>
+        `;
+      } else if (AppState.codexTab === 'sci') {
+        const cards = [
+          { cat: 'nano', title: '仿生细胞膜纳米粒共载中药单体', desc: '巨噬细胞/血小板膜包覆川芎嗪或三七总皂苷，结合冰片修饰可逆开启 BBB 紧密连接，靶向急性期炎性微环境抑制焦亡。' },
+          { cat: 'hydrogel', title: 'ROS 响应可注射原位水凝胶支架', desc: '针对亚急性期脑实质缺损空腔，原位成胶缓释丹参酮 IIA/中药活性成分，清除过量 ROS 并引导轴突再生。' },
+          { cat: 'omics', title: '单细胞+代谢组学解析活血经典复方', desc: '通过 scRNA-seq 锁定小胶质细胞与内皮细胞互作靶点，结合基因敲降/回补实验构建强因果证据链。' }
+        ].filter(c => AppState.sciFilter === 'all' || c.cat === AppState.sciFilter);
+
+        body.innerHTML = `
+          <div class="space-y-3">
+            <div class="text-[11px] text-slate-500">以下为代表性 SCI 研究范式精读摘要，按技术路径筛选：</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${[
+                { k: 'all', l: '全部' }, { k: 'nano', l: '纳米递送' }, { k: 'hydrogel', l: '原位水凝胶' }, { k: 'omics', l: '多组学机制' }
+              ].map(f => `
+                <button onclick="AppState.sciFilter='${f.k}';renderCodex()" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${AppState.sciFilter===f.k?'bg-teal-600 text-white border-teal-600':'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'}">${f.l}</button>
+              `).join('')}
+            </div>
+            ${cards.map(c => `
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-1">
+                <div class="font-bold text-xs text-teal-700 dark:text-teal-400">${c.title}</div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${c.desc}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        const terms = [
+          { t: 'AUC-ROC', d: '受试者工作特征曲线下面积（0.5–1.0），衡量二分类 AI 模型区分阳性/阴性病例的综合判别力。' },
+          { t: '灵敏度 / 特异度', d: '急诊 TBI 筛查重高灵敏度（不漏诊致命血肿）；精准分流免除 CT 时需兼顾高特异度。' },
+          { t: 'Grad-CAM 可解释性', d: '通过梯度加权类激活映射生成热力图，直观暴露深度学习模型在影像上究竟依据哪块区域做出判断。' },
+          { t: '外部队列验证 (External Validation)', d: '在完全独立于训练医院的跨中心数据上测试模型，是检验临床泛化能力的金标准。' },
+          { t: '过拟合 (Overfitting)', d: '模型死记硬背了训练集噪声，导致内部测试分数虚高但遇到新患者性能骤降。' },
+          { t: '数字孪生 (Digital Twin)', d: '基于个体生理与生物力学参数构建虚拟仿真副本，可在真实干预前模拟不同治疗方案的动态响应。' }
+        ];
+        body.innerHTML = `
+          <div class="space-y-2.5">
+            ${terms.map(item => `
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                <div class="font-mono font-bold text-xs text-indigo-600 dark:text-cyan-400 mb-1">${item.t}</div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${item.d}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    /*************************************************************************
+     * 9. BOOTSTRAP
+     *************************************************************************/
+    window.onload = function () {
+      loadState();
+      updateHUD();
+      renderHub();
+    };
+  </script>
+</body>
+</html>
